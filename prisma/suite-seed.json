@@ -1,0 +1,20 @@
+{
+  "payments": {},
+  "insurance": {},
+  "photos": {},
+  "progress": {},
+  "bookings": [],
+  "sos": [],
+  "referrals": [],
+  "port": {},
+  "notices": [],
+  "prefs": {
+    "sms": true,
+    "whatsapp": false,
+    "viber": false
+  },
+  "commission": 5,
+  "blocked": [],
+  "complaints": [],
+  "comparisons": {}
+}

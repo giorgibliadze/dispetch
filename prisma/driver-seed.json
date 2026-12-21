@@ -1,0 +1,32 @@
+[
+  {
+    "id": "DR-001",
+    "key": "მძღოლი 01 (დემო)",
+    "name": "გიორგი (დემო)",
+    "truck": "Mercedes-Benz Sprinter",
+    "plate": "DEMO-001",
+    "capacity": 1,
+    "unavailable": 0,
+    "price": 250,
+    "score": 4.9,
+    "ratingCount": 38,
+    "completed": 185,
+    "photo": "driver-1.webp",
+    "reviews": []
+  },
+  {
+    "id": "DR-002",
+    "key": "მძღოლი 02 (დემო)",
+    "name": "ლევანი (დემო)",
+    "truck": "მრავალადგილიანი ავზიდი",
+    "plate": "DEMO-002",
+    "capacity": 8,
+    "unavailable": 3,
+    "price": 270,
+    "score": 4.8,
+    "ratingCount": 52,
+    "completed": 247,
+    "photo": "driver-2.webp",
+    "reviews": []
+  }
+]
