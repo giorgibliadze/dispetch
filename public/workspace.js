@@ -7,11 +7,15 @@
   }
   let version = Number(response.headers.get("x-workspace-version"));
   const initial = await response.json();
-  await fetch("/api/demo-session", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ role: "customer" }),
-  });
+  const activeSession = initial.__session;
+  delete initial.__session;
+  if (
+    !activeSession ||
+    !["customer", "driver", "admin", "terminal"].includes(activeSession.role)
+  ) {
+    document.getElementById("heading").textContent = "Session unavailable";
+    return;
+  }
   let pending = Promise.resolve(),
     persistenceFailed = false;
   const workspaceStore = {
@@ -50,7 +54,9 @@
   };
   ("use strict");
   const docsKey = "autoload-docs-v2",
-    fakeDrivers = ["მძღოლი 01 (დემო)", "მძღოლი 02 (დემო)"];
+    identityDrivers = (initial["autoload-drivers-v3"] || []).map(
+      (driver) => driver.key,
+    );
   let records = { identities: {}, docs: [], requests: [] };
   try {
     records = JSON.parse(workspaceStore.getItem(docsKey)) || records;
@@ -58,21 +64,14 @@
   let documentLoad = null,
     verifyInput = "",
     verifyResult = null,
-    identityChoice = fakeDrivers[0],
+    identityChoice = identityDrivers[0],
     notaryLoad = null;
   function saveDocs() {
     try {
       workspaceStore.setItem(docsKey, JSON.stringify(records));
     } catch {}
   }
-  function resetDocs() {
-    records = { identities: {}, docs: [], requests: [] };
-    documentLoad = null;
-    verifyInput = "";
-    verifyResult = null;
-    saveDocs();
-  }
-  function demoId(prefix) {
+  function recordId(prefix) {
     return (
       prefix +
       "-" +
@@ -131,12 +130,12 @@
     invalid: "შეკვეთის მონაცემები შეიცვალა ან დასრულდა",
     active: "აქტიური დემოჩანაწერი",
   };
-  function demoDoc(d) {
+  function authorizationPreview(d) {
     if (!d)
       return '<div class="empty">დემოუფლებამოსილება ჯერ არ შექმნილა.</div>';
     const state = docState(d);
     return (
-      '<div class="document" id="documentPreview"><div class="doc-watermark">DEMO — იურიდიული ძალის გარეშე</div><div class="document-brand">GATDISPECH<span>.GE</span></div><h2>ავტომობილის გატანის უფლებამოსილება</h2><p>' +
+      '<div class="document" id="documentPreview"><div class="doc-watermark">სიმულაცია — იურიდიული ძალის გარეშე</div><div class="document-brand">GATDISPECH<span>.GE</span></div><h2>ავტომობილის გატანის უფლებამოსილება</h2><p>' +
       esc(d.code) +
       "</p>" +
       row("დამკვეთი", d.owner) +
@@ -190,7 +189,7 @@
       $("heading").textContent = "მძღოლის იდენტიფიკაცია";
       $("subheading").textContent =
         "სატესტო პროფილის გადამოწმება რეალური პირადობის მონაცემების გარეშე.";
-      const list = role === "driver" ? [ownDriver] : fakeDrivers;
+      const list = role === "driver" ? [ownDriver] : identityDrivers;
       if (!list.includes(identityChoice)) identityChoice = list[0];
       const verified = records.identities[identityChoice];
       el.innerHTML =
@@ -210,7 +209,7 @@
         "</select></label>" +
         row(
           "სატესტო იდენტიფიკატორი",
-          identityChoice === fakeDrivers[0] ? "DEMO-DR-001" : "DEMO-DR-002",
+          drivers.find((driver) => driver.key === identityChoice)?.id || "—",
         ) +
         row(
           "სტატუსი",
@@ -219,9 +218,6 @@
         '<div class="doc-steps"><div class="doc-step"><b>✓</b> სატესტო პირადობის მონაცემები</div><div class="doc-step"><b>✓</b> სატესტო მართვის მოწმობა</div><div class="doc-step"><b>✓</b> სატესტო პროფილის შესაბამისობა</div></div><div class="actions"><button class="primary" data-doc-action="identify" ' +
         (verified ? "disabled" : "") +
         ">იდენტიფიკაციის დემოს დასრულება</button>" +
-        (verified
-          ? '<button class="ghost" data-doc-action="unidentify">დემო სტატუსის განულება</button>'
-          : "") +
         '</div></section><section class="doc-card"><h2>იდენტიფიკაციის შესახებ</h2><p>ეს მხოლოდ სიმულაციაა. პირადობის მოწმობა, სელფი, მართვის მოწმობა და რეალური KYC სერვისი არ მოწმდება.</p><div class="doc-result ' +
         (verified ? "" : "neutral") +
         '">' +
@@ -285,7 +281,7 @@
           )
           .join("") || "<p>ჩანაწერები ჯერ არ არის.</p>") +
         '</div></section><section class="doc-card"><h2>დოკუმენტის წინასწარი ნახვა</h2>' +
-        demoDoc(d) +
+        authorizationPreview(d) +
         "</section></div>";
       if (d) drawQR(d.code);
     } else if (view === "notary") {
@@ -338,7 +334,7 @@
         records.requests.unshift({
           ...f,
           loadId: Number(f.loadId),
-          code: demoId("DEMO-NOT"),
+          code: recordId("NOT"),
         });
         saveDocs();
         notify("სატესტო მოთხოვნა შენახულია");
@@ -353,7 +349,7 @@
       el.innerHTML =
         '<div class="doc-grid"><section class="doc-card"><h2>QR გადამოწმება</h2><p>დააკოპირეთ ან დაასკანერეთ QR კოდის ტექსტი და შეიყვანეთ ველში. კამერის ინტეგრაცია არ არის.</p><form id="verifyForm" style="padding:0"><label>დემოკოდი<input required name="code" value="' +
         esc(verifyInput) +
-        '" placeholder="DEMO-AUTH-..."></label><button type="submit" class="primary">შემოწმება</button></form>' +
+        '" placeholder="AUTH-..."></label><button type="submit" class="primary">შემოწმება</button></form>' +
         (state
           ? '<div class="doc-result ' +
             (state === "active" ? "" : "fail") +
@@ -366,7 +362,7 @@
             row("მძღოლი", d.driver) +
             row("შეკვეთა", "#" + d.loadId)
           : "") +
-        (state === "active"
+        (state === "active" && ["terminal", "admin"].includes(role)
           ? '<label class="choice"><input id="releaseConsent" type="checkbox">ვადასტურებ მხოლოდ სატესტო გატანას.</label><button class="primary" data-doc-action="release" data-code="' +
             esc(d.code) +
             '">დემო გატანის დადასტურება</button>'
@@ -407,7 +403,7 @@
         render();
       }
     };
-    el.onclick = async (e) => {
+    el.onclick = (e) => {
       const b = e.target.closest("[data-doc-action]");
       if (!b) return;
       const a = b.dataset.docAction,
@@ -415,10 +411,6 @@
       if (a === "identify") {
         records.identities[identityChoice] = true;
         notify("დემო იდენტიფიკაცია დასრულდა");
-      }
-      if (a === "unidentify") {
-        delete records.identities[identityChoice];
-        notify("დემო სტატუსი განულდა");
       }
       if (a === "generate") {
         const l = eligible().find((x) => x.id === documentLoad);
@@ -432,7 +424,7 @@
           return;
         }
         records.docs.unshift({
-          code: demoId("DEMO-AUTH"),
+          code: recordId("AUTH"),
           loadId: l.id,
           vin: l.vin,
           car: l.car,
@@ -450,7 +442,7 @@
         render();
         const target = $("documentPreview");
         if (target && currentDoc(documentLoad)?.code !== code) {
-          target.outerHTML = demoDoc(d);
+          target.outerHTML = authorizationPreview(d);
           drawQR(d.code);
           localize(el);
         }
@@ -462,19 +454,16 @@
         notify("დემოუფლებამოსილება გაუქმდა");
       }
       if (a === "verifyDoc" || a === "verifyCode") {
-        await pending;
-        await fetch("/api/demo-session", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ role: "terminal" }),
-        });
         verifyInput = verifyResult = code;
-        role = "terminal";
         view = "verify";
       }
       if (a === "release") {
         const d = records.docs.find((x) => x.code === code);
-        if (docState(d) !== "active" || !$("releaseConsent").checked) {
+        if (
+          !["terminal", "admin"].includes(role) ||
+          docState(d) !== "active" ||
+          !$("releaseConsent")?.checked
+        ) {
           notify("დაადასტურეთ დემო თანხმობა.");
           return;
         }
@@ -508,13 +497,6 @@
     } catch {
       return false;
     }
-  }
-  function resetDrivers() {
-    drivers = [];
-    driverLoad = null;
-    driverFilter = "all";
-    driverSort = "recommended";
-    persistDrivers();
   }
   function driverSlots(d) {
     if (!d || suite.blocked.includes(d.key)) return 0;
@@ -563,7 +545,7 @@
       );
     const el = $("drivers");
     el.innerHTML =
-      '<div class="driver-toolbar"><div><h2>ხელმისაწვდომი ევაკუატორები</h2><p>ფოტოები და მონაცემები გამოგონილი სატესტო პროფილებია.</p></div><div class="driver-filters"><select id="driverFilter" aria-label="ხელმისაწვდომობა"><option value="all" ' +
+      '<div class="driver-toolbar"><div><h2>ხელმისაწვდომი ევაკუატორები</h2></div><div class="driver-filters"><select id="driverFilter" aria-label="ხელმისაწვდომობა"><option value="all" ' +
       (driverFilter === "all" ? "selected" : "") +
       '>ყველა მძღოლი</option><option value="available" ' +
       (driverFilter === "available" ? "selected" : "") +
@@ -599,7 +581,7 @@
                 esc(driverPhoto(d)) +
                 '" alt="მძღოლი და ევაკუატორი" loading="lazy">'
               : '<div class="photo-empty">ფოტო ჯერ არ არის</div>') +
-            '<span class="image-demo">DEMO</span></div><div class="driver-body"><div class="driver-name"><div><h2>' +
+            '</div><div class="driver-body"><div class="driver-name"><div><h2>' +
             esc(d.name) +
             "</h2><p>" +
             esc(d.truck) +
@@ -616,7 +598,7 @@
             ' შეფასება)</span> <span class="tag ' +
             (verified ? "open" : "delivered") +
             '">' +
-            (verified ? "დემო იდენტიფიცირებულია" : "სატესტო პროფილი") +
+            (verified ? "დემო იდენტიფიცირებულია" : "პროფილი") +
             '</span></div><div class="route-panel"><div class="route">● ' +
             esc(
               loads.find((x) => x.id === driverLoad)?.origin.split(" · ")[0] ||
@@ -988,12 +970,6 @@
       return false;
     }
   }
-  function resetSuite() {
-    suite = initialSuite();
-    suiteOrder = null;
-    portQuery = "";
-    saveSuite();
-  }
   function logNotice(msg) {
     suite.notices.unshift({ text: msg, at: new Date().toISOString() });
     suite.notices = suite.notices.slice(0, 60);
@@ -1019,7 +995,7 @@
       (list.length
         ? loadChoices(list, suiteOrder)
         : '<option value="">შეკვეთები არ არის</option>') +
-      "</select><small>DEMO</small></div>"
+      "</select></div>"
     );
   }
   function sc(title, inner, full = false) {
@@ -1187,9 +1163,7 @@
                 ["სტატუსი", statuses[l.status]],
               ]) +
               "<p>მანძილი და დრო პირობითია და ცოცხალ მოძრაობას არ ასახავს.</p>" +
-              ((role === "driver" || role === "admin") && l.status === "transit"
-                ? sb("სიმულაციის წინ გადაწევა", "advance")
-                : ""),
+              "",
           ) +
           sc(
             "გადაზიდვის ეტაპები",
@@ -1421,11 +1395,7 @@
             ["შეკვეთები", list.length],
             ["გზაშია", list.filter((x) => x.status === "transit").length],
             ["გადაზიდვის ჯამი", total + " ₾"],
-          ]) +
-            sb("ახალი განცხადება", "newDealer") +
-            '<div class="actions">' +
-            sb("VIN სკანერის დემო", "vinScan", "", "ghost") +
-            "</div>",
+          ]) + sb("ახალი განცხადება", "newDealer"),
         ) +
         sc(
           "ავტომობილების მასობრივი დამატება",
@@ -1467,8 +1437,8 @@
         info =
           found &&
           (suite.port[found.id] || {
-            ship: "DEMO VESSEL",
-            container: "DEMO" + found.id,
+            ship: "SIMULATED VESSEL",
+            container: "SIM-" + found.id,
             date: found.date,
             ready: found.status !== "cancelled",
             fee: 40,
@@ -1482,7 +1452,6 @@
             '" placeholder="TEST0000000000001"></label>' +
             sb("მოძებნა", "portSearch") +
             '<div class="actions">' +
-            sb("სატესტო მაგალითი", "portExample", "", "ghost") +
             "</div>",
         ) +
         sc(
@@ -1561,7 +1530,7 @@
         '<div class="suite-grid">' +
         sc(
           "რეფერალური კოდი",
-          '<div class="doc-result neutral">GATDISPECH-DEMO</div><p>ეს კოდი მხოლოდ სატესტოა. ფულადი ბონუსი არ გაიცემა.</p>' +
+          "<p>ეს კოდი მხოლოდ სატესტოა. ფულადი ბონუსი არ გაიცემა.</p>" +
             sm([
               ["მოწვევები", suite.referrals.length],
               [
@@ -1602,7 +1571,7 @@
                   "</label>",
               )
               .join("") +
-            sb("სატესტო შეტყობინება", "testNotice"),
+            "",
         ) +
         sc(
           "შეტყობინებების ისტორია",
@@ -1741,14 +1710,6 @@
       now = () => new Date().toISOString(),
       canPay = role === "customer" || role === "admin",
       bad = () => notify("შეავსეთ სწორი სატესტო მონაცემები.");
-    if (
-      a === "advance" &&
-      l?.status === "transit" &&
-      (role === "admin" || l.driver === ownDriver)
-    ) {
-      suite.progress[l.id] = Math.min(95, progressFor(l) + 12);
-      return finish("GPS სიმულაცია განახლდა");
-    }
     if (a === "compare" && l) {
       const photos = suite.photos[l.id] || {};
       if (!photos.before || !photos[compareStage]) return bad();
@@ -1813,13 +1774,13 @@
       const u = URL.createObjectURL(blob),
         link = document.createElement("a");
       link.href = u;
-      link.download = "GATDISPECH-DEMO-" + o.id + ".txt";
+      link.download = "GATDISPECH-INVOICE-" + o.id + ".txt";
       link.click();
       setTimeout(() => URL.revokeObjectURL(u), 1000);
       return notify("დემო ინვოისი ჩამოიტვირთა");
     }
     if (a === "insurance" && l && canPay) {
-      suite.insurance[l.id] = { code: demoId("DEMO-INS"), at: now() };
+      suite.insurance[l.id] = { code: recordId("INS"), at: now() };
       return finish("დემო დაზღვევის მოთხოვნა შეიქმნა");
     }
     if (a === "cancelInsurance" && l && canPay) {
@@ -1836,7 +1797,7 @@
       l.price = d.price;
       l.date = date;
       suite.bookings.push({
-        id: demoId("DEMO-BOOK"),
+        id: recordId("BOOK"),
         order: l.id,
         driver: d.name,
         key: d.key,
@@ -1856,11 +1817,6 @@
       return finish("ჯავშანი გაუქმდა");
     }
     if (a === "newDealer" && canPay) return editLoad();
-    if (a === "vinScan" && canPay) {
-      const vin = "TEST" + String(Date.now()).slice(-13);
-      notify("VIN სკანერის დემო: გამოყენებულია სატესტო VIN.");
-      return editLoad(null, vin);
-    }
     function add(car, vin, price, reverse) {
       loads.unshift({
         id: Math.max(1000, ...loads.map((x) => x.id)) + 1,
@@ -1898,17 +1854,14 @@
       resetFilters();
       return render();
     }
-    if (a === "portSearch" || a === "portExample") {
-      portQuery =
-        a === "portExample"
-          ? loads[0]?.vin || ""
-          : val("portQuery").toUpperCase();
+    if (a === "portSearch") {
+      portQuery = val("portQuery").toUpperCase();
       return render();
     }
     if (a === "portToggle" && byOrder && ["terminal", "admin"].includes(role)) {
       const info = suite.port[byOrder.id] || {
-        ship: "DEMO VESSEL",
-        container: "DEMO" + byOrder.id,
+        ship: "SIMULATED VESSEL",
+        container: "SIM-" + byOrder.id,
         date: byOrder.date,
         ready: byOrder.status !== "cancelled",
         fee: 40,
@@ -1920,7 +1873,7 @@
     if (a === "sos") {
       if (!val("sosPlace") || !val("sosDest")) return bad();
       suite.sos.unshift({
-        id: demoId("DEMO-SOS"),
+        id: recordId("SOS"),
         place: val("sosPlace").slice(0, 100),
         dest: val("sosDest").slice(0, 100),
         condition: val("sosCondition"),
@@ -1951,13 +1904,12 @@
     }
     if (a === "referral") {
       suite.referrals.unshift({
-        code: demoId("DEMO-REF"),
+        code: recordId("REF"),
         at: now(),
         bonus: 10,
       });
       return finish("სატესტო მოწვევა დაემატა");
     }
-    if (a === "testNotice") return finish("ეს არის სატესტო შეტყობინება");
     if (a === "commission" && role === "admin") {
       const v = Number(val("commission"));
       if (val("commission") === "" || !Number.isFinite(v) || v < 0 || v > 30)
@@ -1976,7 +1928,7 @@
       let t = val("complaint");
       if (!t) return bad();
       suite.complaints.unshift({
-        id: demoId("DEMO-TICKET"),
+        id: recordId("TICKET"),
         text: t.slice(0, 200),
         closed: false,
       });
@@ -2074,7 +2026,7 @@
     admin: "ადმინისტრატორი",
     terminal: "ტერმინალი",
   };
-  let ownDriver = "მძღოლი 01 (დემო)";
+  const ownDriver = activeSession.driver;
   const ownCustomer = "GAT Logistics (დემო)";
   let loads;
   try {
@@ -2082,9 +2034,10 @@
   } catch {
     loads = [];
   }
-  let role = "customer",
-    view = "all",
-    selected = 1008,
+  const role = activeSession.role;
+  let view =
+      role === "terminal" ? "verify" : role === "driver" ? "drivers" : "all",
+    selected = null,
     modalAction = null,
     toastTimer;
   function todayGeorgia() {
@@ -2108,7 +2061,7 @@
       await pending;
       if (persistenceFailed) return;
       clearTimeout(toastTimer);
-      $("toast").textContent = tr(msg);
+      $("toast").textContent = interfaceText(tr(msg));
       $("toast").classList.add("show");
       toastTimer = setTimeout(() => $("toast").classList.remove("show"), 3500);
     });
@@ -2117,23 +2070,6 @@
     return (
       '<span class="tag ' + esc(s) + '">' + esc(statuses[s] || s) + "</span>"
     );
-  }
-  async function selectRole(r) {
-    await pending;
-    const switched = await fetch("/api/demo-session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: r }),
-    });
-    if (!switched.ok) return;
-    role = r;
-    view = r === "terminal" ? "verify" : r === "driver" ? "drivers" : "all";
-    selected = null;
-    resetFilters();
-    $("statusFilter").value = "";
-    render();
-    document.querySelector(".sidebar").classList.remove("open");
-    window.scrollTo(0, 0);
   }
   function resetFilters() {
     ["search", "statusFilter", "conditionFilter"].forEach(
@@ -2155,20 +2091,7 @@
     );
   }
   function render() {
-    $("roles").innerHTML = Object.entries(roles)
-      .map(
-        ([r, label], i) =>
-          '<button class="side-btn ' +
-          (role === r ? "active" : "") +
-          '" data-role="' +
-          r +
-          '"><span class="ico">' +
-          ["▤", "▰", "⚙", "▣"][i] +
-          "</span>" +
-          label +
-          "</button>",
-      )
-      .join("");
+    $("workspaceRole").textContent = roles[role];
     const navs =
       role === "terminal"
         ? [["QR გადამოწმება", "▣", "verify"]]
@@ -2209,8 +2132,6 @@
     navs.push(...suiteNav(role));
     $("noticeCount").textContent = suite.notices.length;
     $("nav").innerHTML = navs.map((a) => navBtn(...a)).join("");
-    $("activeDriver").hidden = role !== "driver";
-    $("activeDriver").value = ownDriver;
     const docMode = ["authorizations", "notary", "identity", "verify"].includes(
         view,
       ),
@@ -2511,10 +2432,10 @@
     localize($("dialog"));
     $("dialog").showModal();
   }
-  function editLoad(l, prefill = "") {
+  function editLoad(l) {
     const d = l || {
       car: "",
-      vin: prefill,
+      vin: "",
       origin: "ფოთი · ",
       destination: "თბილისი · ",
       condition: "დადის",
@@ -2745,10 +2666,6 @@
       .map(([s, label]) => '<option value="' + s + '">' + label + "</option>")
       .join(""),
   );
-  $("roles").onclick = (e) => {
-    let b = e.target.closest("[data-role]");
-    if (b) selectRole(b.dataset.role);
-  };
   $("nav").onclick = (e) => {
     let b = e.target.closest("[data-view]");
     if (b) {
@@ -2806,17 +2723,6 @@
   $("newLoad").onclick = () => editLoad();
   $("menu").onclick = () =>
     document.querySelector(".sidebar").classList.toggle("open");
-  $("reset").onclick = () =>
-    confirmModal(
-      "დემოს განულება",
-      "ყველა ცვლილება წაიშლება და საწყისი სატესტო მონაცემები აღდგება.",
-      async () => {
-        await pending;
-        const r = await fetch("/api/demo-reset", { method: "POST" });
-        if (!r.ok) throw Error("Reset failed");
-        location.reload();
-      },
-    );
   $("close").onclick = $("cancel").onclick = () => $("dialog").close();
   $("modalForm").onsubmit = async (e) => {
     e.preventDefault();
@@ -2831,30 +2737,12 @@
     render();
     window.scrollTo(0, 0);
   };
-  $("activeDriver").onchange = async () => {
-    await pending;
-    await fetch("/api/demo-session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: "driver", driver: $("activeDriver").value }),
-    });
-    ownDriver = $("activeDriver").value;
-    identityChoice = ownDriver;
-    selected = null;
-    render();
-  };
   $("lang").value = language;
   $("lang").onchange = () => {
     setLanguage($("lang").value);
     render();
   };
   if (location.hash.startsWith("#verify=")) {
-    await fetch("/api/demo-session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: "terminal" }),
-    });
-    role = "terminal";
     view = "verify";
     verifyInput = decodeURIComponent(location.hash.slice(8));
   }

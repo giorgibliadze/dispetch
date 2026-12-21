@@ -1,6 +1,6 @@
 # GATDISPECH.GE
 
-Independent Next.js reproduction of the inspected Georgian vehicle transport demo. Business data persists in PostgreSQL through Prisma. All external services remain simulations.
+A Georgian logistics workspace built with Next.js and PostgreSQL/Prisma. It uses one consistent interface with navigation determined by the existing server-side session. Language and appearance preferences remain available in the header. External services that are not connected remain explicitly identified as simulations within their screens.
 
 Requires Node 22.12+ (tested with 24.19), pnpm 12.30.1 and Docker Desktop.
 
@@ -10,11 +10,12 @@ pnpm install
 pnpm db:generate
 docker compose up -d
 pnpm db:migrate
-pnpm db:seed
 pnpm dev
 ```
 
-Open http://localhost:3100. PostgreSQL uses localhost:35433 to avoid existing local services. Run `corepack enable` if pnpm is unavailable, or install pnpm through your normal Node package manager. The checked-in pnpm lockfile pins the dependency graph. Docker stores records in a named volume. `pnpm db:seed` is idempotent; the interface's demo reset intentionally restores all shared synthetic records.
+Open http://localhost:3100. PostgreSQL uses localhost:35433. Records persist in the Docker volume. Starting, refreshing, building or restarting the application never seeds or restores business data.
+
+For a development database only, run `pnpm db:seed` explicitly to insert the synthetic development fixtures. This command is not part of startup or deployment. It does not overwrite existing rows. There is no browser reset, scenario selector, role switcher or reset API.
 
 ```sh
 pnpm typecheck
@@ -27,6 +28,8 @@ pnpm build
 pnpm start
 ```
 
-End-to-end tests expect the application and seeded PostgreSQL database to be running on the configured ports. They modify and reset only this demo database. `scripts/inspect-reference.mjs` captures the reference navigation and screens. Test screenshots and comparison results are in `docs/screenshots/`. Current UI changes and verification are documented in [UI refinement](docs/ui-refinement.md). The optional Python comparison command requires Pillow (`python3 -m pip install Pillow`) and fails above a 0.5% changed-pixel threshold (per-channel difference greater than 20).
+Browser tests use read-only business flows, preference changes and intercepted session metadata for role-specific UI checks. They do not reset or delete business records. `scripts/check-business-records.ts` can capture/compare a read-only snapshot of the business tables; session rows are deliberately excluded because normal browsing may create a session.
 
-`DATABASE_URL` is server-only. Enable `DEMO_MODE=true` only for synthetic demo use. With demo mode disabled all business APIs deny access. The demo role switch is intentionally not a production login. Read [architecture](docs/architecture.md), [database design](docs/database-design.md) and [implementation report](docs/implementation-report.md) before deployment. The current compatibility UI and aggregate service storage have documented production limitations.
+`DATABASE_URL` is server-only. Existing HttpOnly session cookies, PostgreSQL session roles and permission checks are retained. The legacy `DemoSession` table name remains to avoid a schema/data migration; it is not a browser role selector. New sessions keep the existing customer default, and existing sessions retain their assigned role and driver across refreshes. Real account/identity-provider integration was not added by this UI cleanup.
+
+See [unified workspace cleanup](docs/unified-workspace.md), [UI refinement](docs/ui-refinement.md) and [architecture](docs/architecture.md). Screenshot regression uses the current unified baselines and requires Python Pillow (`python3 -m pip install Pillow`). Historical reference captures remain in `docs/reference/` and `docs/screenshots/`.

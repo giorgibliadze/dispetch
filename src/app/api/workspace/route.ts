@@ -7,21 +7,22 @@ import {
 import { workspaceSchema, listingSchema } from "@/schemas/workspace";
 import { readWorkspace, saveWorkspace } from "@/server/services/workspace";
 export const dynamic = "force-dynamic";
-function enabled() {
-  return process.env.DEMO_MODE === "true";
-}
 export async function GET() {
-  if (!enabled())
-    return NextResponse.json(
-      { error: "Demo workspace disabled" },
-      { status: 403 },
-    );
   try {
-    await session(true);
+    const currentSession = await session(true);
     const { __revision, ...data } = await readWorkspace();
-    return NextResponse.json(data, {
-      headers: { "X-Workspace-Version": String(__revision) },
-    });
+    return NextResponse.json(
+      {
+        ...data,
+        __session: {
+          role: currentSession!.role,
+          driver: currentSession!.driver,
+        },
+      },
+      {
+        headers: { "X-Workspace-Version": String(__revision) },
+      },
+    );
   } catch {
     return NextResponse.json(
       { error: "Database unavailable" },
@@ -30,11 +31,6 @@ export async function GET() {
   }
 }
 export async function PUT(req: NextRequest) {
-  if (!enabled())
-    return NextResponse.json(
-      { error: "Demo workspace disabled" },
-      { status: 403 },
-    );
   if (req.headers.get("origin") !== req.nextUrl.origin)
     return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   const text = await req.text();

@@ -3,6 +3,8 @@ import seed from "./seed-data.json";
 import drivers from "./driver-seed.json";
 import suite from "./suite-seed.json";
 import { PrismaPg } from "@prisma/adapter-pg";
+if (process.env.NODE_ENV === "production")
+  throw new Error("Development fixtures cannot be seeded in production");
 const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });

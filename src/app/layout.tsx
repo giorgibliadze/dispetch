@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 export const metadata: Metadata = {
   title: "GATDISPECH.GE — ავტოგადაზიდვები",
-  description: "ავტომობილების გადაზიდვის სატესტო პლატფორმა",
+  description: "ავტომობილების გადაზიდვის პლატფორმა",
 };
 export default function RootLayout({
   children,

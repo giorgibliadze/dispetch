@@ -1,5 +1,8 @@
 # Implementation report
 
+Current runtime behavior is described in [Unified workspace cleanup](unified-workspace.md). Earlier demo-mode/reset descriptions below are historical and have been superseded.
+
+
 Subsequent presentation refinements and current screenshot baselines are documented in [UI refinement](ui-refinement.md). The reference-parity figures below record the original clone phase.
 
 An independent Next.js application was built in this workspace, preserving the inspected reference layout, Georgian text, four demo roles and navigation/service screens. It runs against local PostgreSQL through Prisma, with migrations, synthetic seed, Docker Compose, environment template and automated tests.

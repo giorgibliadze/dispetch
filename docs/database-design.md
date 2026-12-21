@@ -1,5 +1,8 @@
 # Database design
 
+Current runtime behavior is described in [Unified workspace cleanup](unified-workspace.md). Earlier demo-mode/reset descriptions below are historical and have been superseded.
+
+
 PostgreSQL 17 with Prisma 7.10.1. Three checked-in SQL migrations create the schema. The ORM and PostgreSQL adapter use the same patched stable version; connection settings live in prisma.config.ts and server-only environment variables.
 
 - `Listing`: integer reference ID; car/VIN/origin/destination/price/status columns; JSONB payload preserves the inspected Georgian record structure; timestamps; status/price and VIN indexes.

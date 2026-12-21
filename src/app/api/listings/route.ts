@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { session } from "@/server/auth/session";
 import { db } from "@/lib/db";
 import { z } from "zod";
 export async function GET(req: NextRequest) {
-  if (process.env.DEMO_MODE !== "true")
-    return NextResponse.json({ error: "Disabled" }, { status: 403 });
+  if (!(await session()))
+    return NextResponse.json({ error: "Session required" }, { status: 401 });
   const parsed = z
     .object({
       q: z.string().max(120).default(""),

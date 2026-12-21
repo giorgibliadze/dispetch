@@ -197,13 +197,6 @@ dialog {
   min-height: 43px;
   border-radius: var(--ui-radius);
 }
-.sidebar-bottom {
-  margin-top: 24px;
-  flex-shrink: 0;
-}
-.side-divider {
-  flex-shrink: 0;
-}
 .support a {
   border-radius: var(--ui-radius);
   line-height: 1.4;
@@ -528,4 +521,44 @@ footer {
 :root:not([data-theme="dark"]) input::placeholder,
 :root:not([data-theme="dark"]) textarea::placeholder {
   color: var(--muted);
+}
+/* One workspace identity, provided by the current server session. */
+.workspace-context {
+  display: grid;
+  gap: 5px;
+  margin: 0 9px 20px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #2a384b;
+}
+.workspace-context > span {
+  color: #94a5bd;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+.workspace-context > strong {
+  color: #e5edf8;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.brand {
+  padding-bottom: 24px;
+}
+.top-right {
+  margin-left: auto;
+  gap: 10px;
+}
+:root .intro {
+  margin-bottom: 24px;
+}
+@media (max-width: 680px) {
+  .top-right {
+    gap: 8px;
+  }
+  .workspace-context {
+    margin-bottom: 16px;
+  }
+  :root .intro {
+    margin-bottom: 20px;
+  }
 }

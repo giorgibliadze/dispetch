@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
+// Keep the existing session table and cookies; roles are read from PostgreSQL, never selected in the browser.
 export async function session(create = false) {
   const jar = await cookies();
   const id = jar.get("dispech-session")?.value;

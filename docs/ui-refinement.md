@@ -1,5 +1,8 @@
 # UI refinement
 
+Current runtime behavior is described in [Unified workspace cleanup](unified-workspace.md). Earlier demo-mode/reset descriptions below are historical and have been superseded.
+
+
 The existing layout, navigation, navy/orange identity and business behavior are preserved. A presentation-only stylesheet refines spacing, heading weights, numeric alignment, card edges, form dimensions, button states and focus rings. Light-mode primary buttons use a slightly deeper orange to improve white-label contrast. Hidden mobile-sidebar shadows and tablet-logo clipping were corrected. Reduced-motion preferences disable transitions.
 
 ## Header preferences
