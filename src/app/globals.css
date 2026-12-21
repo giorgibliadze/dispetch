@@ -2,3 +2,4 @@
 @import "tailwindcss/utilities" layer(utilities);
 @import "../../public/style.css";
 @import "../styles/refinement.css";
+@import "../styles/design-system.css";

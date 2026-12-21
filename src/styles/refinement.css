@@ -308,13 +308,6 @@ dialog {
   border-radius: 2px;
   box-shadow: 0 0 0 1px #0e1b2f1a;
 }
-.preference-chevron {
-  color: var(--muted);
-  transition: transform 160ms ease;
-}
-.preference-trigger[aria-expanded="true"] .preference-chevron {
-  transform: rotate(180deg);
-}
 .preference-popover {
   position: absolute;
   top: calc(100% + 8px);

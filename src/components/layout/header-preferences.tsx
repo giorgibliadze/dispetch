@@ -10,7 +10,9 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
+import { Check, Monitor, Moon, Sun } from "lucide-react";
+
+import { DropdownChevron } from "@/components/ui/dropdown-chevron";
 
 type Language = "ka" | "en" | "ru";
 type Theme = "light" | "dark" | "auto";
@@ -133,14 +135,20 @@ function PreferenceMenu({
         trigger.current?.focus();
       }
     };
+    const other = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== id) setOpen(false);
+    };
+    window.addEventListener("ui-dropdown-open", other);
     document.addEventListener("pointerdown", dismiss);
     document.addEventListener("keydown", escape);
+    window.dispatchEvent(new CustomEvent("ui-dropdown-open", { detail: id }));
     return () => {
+      window.removeEventListener("ui-dropdown-open", other);
       cancelAnimationFrame(frame);
       document.removeEventListener("pointerdown", dismiss);
       document.removeEventListener("keydown", escape);
     };
-  }, [open]);
+  }, [open, id]);
 
   function show(index = options.findIndex((option) => option.value === value)) {
     focusIndex.current = Math.max(0, index);
@@ -197,12 +205,7 @@ function PreferenceMenu({
         }}
       >
         {children}
-        <ChevronDown
-          className="preference-chevron"
-          size={14}
-          strokeWidth={1.8}
-          aria-hidden="true"
-        />
+        <DropdownChevron open={open} />
       </button>
       <span className="preference-sr-only" id={`${id}-value`}>
         {options.find((option) => option.value === value)?.label}

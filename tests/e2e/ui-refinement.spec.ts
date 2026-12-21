@@ -222,6 +222,13 @@ test("opening dropdowns preserves layout and text has accessible contrast", asyn
     const before = await page.locator("#heading").boundingBox();
     await page.locator(".preference-trigger").first().click();
     expect(await page.locator("#heading").boundingBox()).toEqual(before);
+    await page.locator(".intro .primary").evaluate(async (element) => {
+      await Promise.all(
+        element
+          .getAnimations()
+          .map((animation) => animation.finished.catch(() => {})),
+      );
+    });
     const ratios = await page
       .locator('.preference-option[aria-checked="true"], .intro .primary')
       .evaluateAll((elements) => {

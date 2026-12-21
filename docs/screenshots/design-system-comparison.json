@@ -1,0 +1,62 @@
+[
+  {
+    "width": 1440,
+    "reference": [
+      1440,
+      1543
+    ],
+    "implementation": [
+      1440,
+      1543
+    ],
+    "differentPixelPercent": 0.0
+  },
+  {
+    "width": 1280,
+    "reference": [
+      1280,
+      1586
+    ],
+    "implementation": [
+      1280,
+      1586
+    ],
+    "differentPixelPercent": 0.0
+  },
+  {
+    "width": 1024,
+    "reference": [
+      1024,
+      1638
+    ],
+    "implementation": [
+      1024,
+      1638
+    ],
+    "differentPixelPercent": 0.0
+  },
+  {
+    "width": 768,
+    "reference": [
+      768,
+      2807
+    ],
+    "implementation": [
+      768,
+      2807
+    ],
+    "differentPixelPercent": 0.0
+  },
+  {
+    "width": 390,
+    "reference": [
+      390,
+      2968
+    ],
+    "implementation": [
+      390,
+      2968
+    ],
+    "differentPixelPercent": 0.0
+  }
+]
