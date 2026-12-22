@@ -2036,7 +2036,7 @@
   }
   const role = activeSession.role;
   let view =
-      role === "terminal" ? "verify" : role === "driver" ? "drivers" : "all",
+      "authorizations",
     selected = null,
     modalAction = null,
     toastTimer;
@@ -2091,13 +2091,18 @@
     );
   }
   function render() {
+    // The primary booking/driver/financial interfaces are the authenticated React screens.
+    // Retain the ancillary simulated services without exposing a second operational dashboard.
+    const ancillaryViews = ["authorizations","notary","identity","verify","suite:track","suite:dealer","suite:port","suite:sos","suite:referrals","suite:notices"];
+    if (!ancillaryViews.includes(view)) view="authorizations";
+
     $("workspaceRole").textContent = roles[role];
     const navs =
       role === "terminal"
         ? [["QR გადამოწმება", "▣", "verify"]]
         : role === "customer"
           ? [
-              ["გადაზიდვების ბირჟა", "▦", "all"],
+              ["გადაზიდვები", "▦", "all"],
               ["ჩემი განცხადებები", "▤", "mine"],
               ["შეთავაზებები", "◈", "offers"],
             ]
@@ -2130,6 +2135,7 @@
         ["QR გადამოწმება", "▣", "verify"],
       );
     navs.push(...suiteNav(role));
+    navs.splice(0,navs.length,...navs.filter(item=>ancillaryViews.includes(item[2])));
     $("noticeCount").textContent = suite.notices.length;
     $("nav").innerHTML = navs.map((a) => navBtn(...a)).join("");
     const docMode = ["authorizations", "notary", "identity", "verify"].includes(
@@ -2168,7 +2174,7 @@
         ? "ადმინისტრირება"
         : role === "driver"
           ? "მძღოლის სამუშაო სივრცე"
-          : "გადაზიდვების ბირჟა";
+          : "გადაზიდვები";
     $("subheading").textContent =
       role === "admin"
         ? "აკონტროლეთ შეკვეთები და განაახლეთ სტატუსები."

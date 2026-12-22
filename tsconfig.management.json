@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "incremental": false },
+  "include": [
+    "scripts/bootstrap-management.ts",
+    "scripts/verify-management.ts",
+    "scripts/lib/management-bootstrap.ts",
+    "scripts/lib/management-prompts.ts",
+    "scripts/lib/management-terminal.ts"
+  ],
+  "exclude": ["node_modules"]
+}

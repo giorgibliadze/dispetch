@@ -1,11 +1,13 @@
+import {requireOwner} from '@/server/platform/access';
 import { db } from "@/lib/db";
 import { workspaceSchema } from "@/schemas/workspace";
 import type { Prisma } from "@prisma/client";
 export async function readWorkspace() {
+  await requireOwner();
   const [listings, states, drivers, docs] = await Promise.all([
     db.listing.findMany({ orderBy: { id: "desc" } }),
     db.workspaceState.findMany(),
-    db.driver.findMany({ orderBy: { id: "asc" } }),
+    db.driverProfile.findMany({ where:{userId:null}, orderBy: { id: "asc" } }),
     db.authorization.findMany({ orderBy: { createdAt: "desc" } }),
   ]);
   const stored = Object.fromEntries(states.map((s) => [s.key, s.data]));
@@ -26,6 +28,7 @@ export async function readWorkspace() {
   };
 }
 export async function saveWorkspace(input: unknown, expected?: number) {
+  await requireOwner();
   const data = workspaceSchema.parse(input);
   const listings = data["autoload-demo-v1"];
   if (listings) {
@@ -47,7 +50,7 @@ export async function saveWorkspace(input: unknown, expected?: number) {
     const drivers = data["autoload-drivers-v3"];
     if (drivers) {
       for (const d of drivers)
-        await tx.driver.upsert({
+        await tx.driverProfile.upsert({
           where: { id: d.id },
           create: {
             id: d.id,
@@ -61,9 +64,7 @@ export async function saveWorkspace(input: unknown, expected?: number) {
     }
 
     if (listings) {
-      await tx.listing.deleteMany({
-        where: { id: { notIn: listings.map((l) => l.id) } },
-      });
+
       for (const l of listings)
         await tx.listing.upsert({
           where: { id: l.id },
@@ -88,23 +89,10 @@ export async function saveWorkspace(input: unknown, expected?: number) {
           },
         });
     }
-    if (listings) {
-      await tx.offer.deleteMany();
-      for (const l of listings)
-        if (l.offers.length)
-          await tx.offer.createMany({
-            data: l.offers.map((o) => ({
-              listingId: l.id,
-              driverKey: o.driver,
-              price: o.price,
-            })),
-          });
-    }
+    if(listings)for(const listing of listings)for(const offer of listing.offers)await tx.offer.upsert({where:{listingId_driverKey:{listingId:listing.id,driverKey:offer.driver}},create:{listingId:listing.id,driverKey:offer.driver,price:offer.price},update:{price:offer.price}});
     const docs = data["autoload-docs-v2"]?.docs;
     if (docs) {
-      await tx.authorization.deleteMany({
-        where: { code: { notIn: docs.map((d) => d.code) } },
-      });
+
       for (const d of docs) {
         const values = {
           listingId: d.loadId,
@@ -120,7 +108,7 @@ export async function saveWorkspace(input: unknown, expected?: number) {
         });
       }
     }
-    const profiles = await tx.driver.findMany();
+    const profiles = await tx.driverProfile.findMany({where:{userId:null}});
     if (listings)
       for (const d of profiles) {
         const active = listings.filter(

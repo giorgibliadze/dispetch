@@ -28,19 +28,13 @@
   }
   if (media.addEventListener) media.addEventListener("change", systemChanged);
   else if (media.addListener) media.addListener(systemChanged);
-  (function () {
+  document.addEventListener('change', (event) => {
+    const select=event.target;
+    if (!(select instanceof HTMLSelectElement) || select.id!=='themeMode' || !valid(select.value)) return;
+    mode=select.value;
+    try {localStorage.setItem(key,mode);} catch {}
     apply();
-    const select = document.getElementById("themeMode");
-    if (select)
-      select.addEventListener("change", () => {
-        if (!valid(select.value)) return;
-        mode = select.value;
-        try {
-          localStorage.setItem(key, mode);
-        } catch {}
-        apply();
-      });
-  })();
+  });
   window.addEventListener("storage", (e) => {
     if (e.key === key) {
       mode = valid(e.newValue) ? e.newValue : "auto";

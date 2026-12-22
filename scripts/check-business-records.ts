@@ -10,7 +10,18 @@ const db = new PrismaClient({
 try {
   const [listings, drivers, offers, authorizations, state] = await Promise.all([
     db.listing.findMany({ orderBy: { id: "asc" } }),
-    db.driver.findMany({ orderBy: { id: "asc" } }),
+    db.driverProfile.findMany({
+      orderBy: { id: "asc" },
+      select: {
+        id: true,
+        key: true,
+        capacity: true,
+        price: true,
+        data: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    }),
     db.offer.findMany({ orderBy: { id: "asc" } }),
     db.authorization.findMany({ orderBy: { code: "asc" } }),
     db.workspaceState.findMany({ orderBy: { key: "asc" } }),

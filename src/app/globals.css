@@ -3,3 +3,5 @@
 @import "../../public/style.css";
 @import "../styles/refinement.css";
 @import "../styles/design-system.css";
+
+@import "../styles/platform.css";

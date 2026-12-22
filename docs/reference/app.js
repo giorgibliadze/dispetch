@@ -23,7 +23,7 @@ function resetFilters(){['search','statusFilter','conditionFilter'].forEach(x=>$
 function navBtn(label,icon,key){return '<button class="side-btn '+(view===key?'active':'')+'" data-view="'+key+'"><span class="ico">'+icon+'</span>'+label+'</button>'}
 function render(){
  $('roles').innerHTML=Object.entries(roles).map(([r,label],i)=>'<button class="side-btn '+(role===r?'active':'')+'" data-role="'+r+'"><span class="ico">'+['▤','▰','⚙','▣'][i]+'</span>'+label+'</button>').join('');
- const navs=role==='terminal'?[['QR გადამოწმება','▣','verify']]:role==='customer'?[['გადაზიდვების ბირჟა','▦','all'],['ჩემი განცხადებები','▤','mine'],['შეთავაზებები','◈','offers']]:role==='driver'?[['ხელმისაწვდომი','▦','all'],['ჩემი შეკვეთები','▰','mine'],['ჩემი შეთავაზებები','◈','offers']]:[['ყველა გადაზიდვა','▦','all'],['ჩაბარებული','✓','delivered'],['გაუქმებული','×','cancelled']];
+ const navs=role==='terminal'?[['QR გადამოწმება','▣','verify']]:role==='customer'?[['გადაზიდვები','▦','all'],['ჩემი განცხადებები','▤','mine'],['შეთავაზებები','◈','offers']]:role==='driver'?[['ხელმისაწვდომი','▦','all'],['ჩემი შეკვეთები','▰','mine'],['ჩემი შეთავაზებები','◈','offers']]:[['ყველა გადაზიდვა','▦','all'],['ჩაბარებული','✓','delivered'],['გაუქმებული','×','cancelled']];
  if(role!=='terminal')navs.push(['ევაკუატორების კატალოგი','▰','drivers']);
  if(role==='customer'||role==='admin')navs.push(['უფლებამოსილებები','▧','authorizations'],['ონლაინ ნოტარიუსი','◷','notary']);
  if(role==='driver')navs.push(['მძღოლის იდენტიფიკაცია','▣','identity'],['უფლებამოსილებები','▧','authorizations']);
@@ -37,7 +37,7 @@ function render(){
  if(suiteMode){$('newLoad').hidden=true;$('breadcrumb').textContent=roles[role];renderSuite();localize(document.body);return}
  if(driverMode){$('newLoad').hidden=true;$('breadcrumb').textContent=roles[role];renderDrivers();localize(document.body);return}
  if(docMode){$('newLoad').hidden=true;$('breadcrumb').textContent=roles[role];renderDocs();localize(document.body);return}
- $('heading').textContent=role==='admin'?'ადმინისტრირება':role==='driver'?'მძღოლის სამუშაო სივრცე':'გადაზიდვების ბირჟა';
+ $('heading').textContent=role==='admin'?'ადმინისტრირება':role==='driver'?'მძღოლის სამუშაო სივრცე':'გადაზიდვები';
  $('subheading').textContent=role==='admin'?'აკონტროლეთ შეკვეთები და განაახლეთ სტატუსები.':role==='driver'?'იპოვეთ ტვირთი, შესთავაზეთ ფასი და მართეთ შეკვეთები.':'განათავსეთ ავტომობილი და მიიღეთ შეთავაზებები მძღოლებისგან.';
  $('breadcrumb').textContent=roles[role];$('newLoad').hidden=role==='driver';
  const scoped=role==='customer'?loads.filter(l=>l.mine):role==='driver'?loads.filter(l=>l.driver===ownDriver||l.status==='open'):loads;

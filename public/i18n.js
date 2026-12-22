@@ -8,7 +8,7 @@ const translations={
     "ენა": "Language",
     "გადაზიდვები": "Shipments",
     "ფოთი — თბილისი": "Poti — Tbilisi",
-    "გადაზიდვების ბირჟა": "Load board",
+    "გადაზიდვები": "Load board",
     "მართეთ და მოძებნეთ ავტომობილების გადაზიდვები ერთ სივრცეში.": "Find and manage vehicle shipments in one place.",
     "ახალი განცხადება": "New listing",
     "ფილტრების გასუფთავება": "Clear filters",
@@ -429,7 +429,7 @@ const translations={
     "ენა": "Язык",
     "გადაზიდვები": "Перевозки",
     "ფოთი — თბილისი": "Поти — Тбилиси",
-    "გადაზიდვების ბირჟა": "Биржа перевозок",
+    "გადაზიდვები": "Биржа перевозок",
     "მართეთ და მოძებნეთ ავტომობილების გადაზიდვები ერთ სივრცეში.": "Ищите и управляйте перевозками автомобилей в одном месте.",
     "ახალი განცხადება": "Новое объявление",
     "ფილტრების გასუფთავება": "Сбросить фильтры",
@@ -842,12 +842,12 @@ const translations={
     "პროფილი": "Профиль"
   }
 };
-let language='ka';try{language=localStorage.getItem('autoload-language')||'ka'}catch{}if(!['ka','en','ru'].includes(language))language='ka';
+let language='ka';try{language=document.cookie.match(/(?:^|; )gat-locale=(ka|en|ru)(?:;|$)/)?.[1]||localStorage.getItem('autoload-language')||'ka'}catch{}if(!['ka','en','ru'].includes(language))language='ka';
 
 const terms=Object.keys(translations.en).sort((a,b)=>b.length-a.length);
 const phrasePattern=new RegExp(terms.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
 function tr(value){const text=String(value??'');return language==='ka'?text:text.replace(phrasePattern,m=>translations[language][m]||m)}
-function setLanguage(lang){language=lang;try{localStorage.setItem('autoload-language',lang)}catch{}document.documentElement.lang=lang}
+function setLanguage(lang){language=lang;document.cookie='gat-locale='+lang+'; Path=/; SameSite=Lax; Max-Age=31536000';try{localStorage.setItem('autoload-language',lang)}catch{}document.documentElement.lang=lang}
 const originals=new WeakMap(),attributesOriginal=new WeakMap();
 function localize(root){document.documentElement.lang=language;document.title='GATDISPECH.GE — '+tr('ავტოგადაზიდვები');
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;

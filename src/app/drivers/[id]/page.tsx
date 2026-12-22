@@ -1,0 +1,50 @@
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import { Shell } from "@/components/platform/shell";
+import { DriverCard } from "@/components/public/driver-card";
+import { publicDriver } from "@/server/public-platform/catalog";
+import { AppError } from "@/server/platform/errors";
+import { locale } from "@/server/platform/locale";
+import { translator } from "@/lib/platform-i18n";
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const language = await locale(),
+    t = translator(language);
+  let driver;
+  try {
+    driver = await publicDriver((await params).id);
+  } catch (error) {
+    if (error instanceof AppError && error.status === 404) notFound();
+    throw error;
+  }
+  return (
+    <Shell language={language} title={driver.publicDisplayName}>
+      <DriverCard driver={driver} language={language} />
+      <section className="suite-card">
+        <h2>{t("photos")}</h2>
+        {driver.photos.length ? (
+          <div className="suite-photos">
+            {driver.photos.map((photo) => (
+              <div className="suite-photo" key={photo.id}>
+                <h3>{t(photo.kind)}</h3>
+                <Image
+                  src={`/api/media/${photo.imageId}`}
+                  width={800}
+                  height={500}
+                  unoptimized
+                  alt={`${t(photo.kind)} — ${driver.publicDisplayName}`}
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="empty">{t("photoUnavailable")}</p>
+        )}
+        <p className="note">{t("preferenceNotice")}</p>
+      </section>
+    </Shell>
+  );
+}

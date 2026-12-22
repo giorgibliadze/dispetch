@@ -1,0 +1,584 @@
+/* Integration only. The original style.css/refinement.css/design-system.css
+   own the layout, typography, palette, surfaces and responsive breakpoints. */
+.platform {
+  min-height: 100vh;
+}
+.platform-main {
+  min-width: 0;
+}
+.platform .side-btn {
+  text-decoration: none;
+}
+.platform #nav .side-btn .ico {
+  flex: none;
+}
+.platform .sidebar .platform-form {
+  display: block;
+  padding: 0;
+  margin-top: 16px;
+}
+.platform .sidebar .modal-actions {
+  margin: 0;
+  display: block;
+}
+.platform .sidebar .side-btn {
+  white-space: normal;
+}
+.platform-panel {
+  margin-bottom: 18px;
+}
+.platform-auth {
+  max-width: 540px;
+}
+.platform-auth-links {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  font-size: 0.84rem;
+}
+.platform-form {
+  padding: 0;
+  margin-top: 14px;
+  min-width: 0;
+}
+.platform-form .field {
+  min-width: 0;
+  position: relative;
+}
+.platform-form .field > label {
+  margin: 0;
+}
+.platform-form .check-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.platform-form input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--primary);
+}
+.platform-form fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  padding: 12px;
+  min-width: 0;
+}
+.platform-form legend {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+.platform-form .form-actions {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.platform-form .form-actions p {
+  margin: 0;
+}
+.platform-form button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.platform-dialog {
+  padding: 24px;
+}
+.platform-dialog > p {
+  margin: 8px 0 16px;
+}
+.public-booking-dialog .modal-head {
+  margin: 24px 24px 0;
+}
+.public-booking-dialog .platform-form {
+  padding: 24px;
+  margin: 0;
+}
+.platform-filters {
+  justify-content: flex-start;
+  padding: 14px;
+  margin: 14px 0 18px;
+}
+.platform-filters > label {
+  flex: 1 1 140px;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+.platform-filters input {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  padding: 9px 11px;
+  background: var(--ui-input-surface);
+  color: var(--ui-text);
+  font-size: 0.85rem;
+}
+.platform-filters .ui-select-field {
+  width: 100%;
+}
+.platform-table-wrap {
+  position: relative;
+  overflow: auto;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+}
+.platform table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.84rem;
+  text-align: left;
+}
+.platform th,
+.platform td {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.platform th {
+  background: var(--ui-hover);
+  color: var(--muted);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.platform tr:last-child td {
+  border-bottom: 0;
+}
+.platform tbody tr:hover {
+  background: var(--ui-hover);
+}
+.platform td small {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.platform td a {
+  color: var(--primary);
+  font-weight: 650;
+}
+.platform td .platform-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 240px;
+  margin: 0;
+  padding: 0;
+}
+.platform td .field {
+  flex: 1;
+}
+.platform td .field > label {
+  font-size: 0;
+  gap: 0;
+}
+.platform td .field > label .ui-select-trigger {
+  font-size: var(--ui-control-font);
+}
+.platform td .modal-actions {
+  margin: 0;
+  flex: none;
+}
+.platform td .ui-select-field {
+  min-height: var(--ui-control-height);
+}
+.platform-details {
+  margin: 14px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+}
+.platform-details > div {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.platform-details dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.platform-details dd {
+  margin: 5px 0 0;
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.platform-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding-top: 16px;
+  font-size: 0.84rem;
+}
+.platform-pagination a {
+  color: var(--primary);
+}
+.platform-history {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0;
+}
+.platform-history li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.platform-history time {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-right: 12px;
+}
+.platform-history p {
+  white-space: pre-wrap;
+}
+.platform-badge {
+  margin: 0 5px 4px 0;
+}
+.platform-charts {
+  margin-bottom: 18px;
+}
+.platform-charts .platform-panel {
+  margin-bottom: 0;
+}
+.platform-bars {
+  display: grid;
+  gap: 10px;
+}
+.platform-bar {
+  display: grid;
+  grid-template-columns: minmax(95px, 1fr) 2fr 72px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+.platform-bar > span {
+  overflow-wrap: anywhere;
+}
+.platform-bar > div {
+  height: 12px;
+  border-radius: 5px;
+  background: var(--line);
+  overflow: hidden;
+}
+.platform-bar i {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.platform-bar strong {
+  text-align: right;
+  font-size: 0.8rem;
+}
+.platform-chart {
+  margin-bottom: 18px;
+}
+.platform-chart-row {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) 170px;
+  gap: 12px;
+  align-items: center;
+  margin: 10px 0;
+  font-size: 0.8rem;
+}
+.platform-chart-row > div > div {
+  height: 12px;
+  border-radius: 5px;
+  margin: 4px 0;
+  background: var(--primary);
+}
+.platform-chart-row .chart-expenses {
+  background: var(--muted);
+}
+.platform .ui-select-field {
+  min-height: var(--ui-control-height);
+}
+.platform .platform-form .ui-select-field {
+  min-height: 44px;
+}
+.platform .platform-form .ui-select-trigger {
+  min-height: 44px;
+}
+.platform .platform-form .ui-native-select {
+  padding: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+}
+.platform .support-links a {
+  max-width: 100%;
+}
+.platform .details .actions a {
+  text-align: center;
+  text-decoration: none;
+  margin-top: 14px;
+}
+.form-error {
+  color: #b23e49;
+}
+.form-success {
+  color: #247743;
+}
+[data-theme="dark"] .form-error {
+  color: #ffadb5;
+}
+[data-theme="dark"] .form-success {
+  color: #a1e9bc;
+}
+.legacy-return {
+  position: fixed;
+  bottom: 18px;
+  left: 16px;
+  width: 206px;
+  z-index: 60;
+  background: var(--nav);
+  color: #f4f7fc;
+  text-decoration: none;
+  padding: 12px;
+  border-radius: var(--ui-radius);
+  font-size: 0.84rem;
+}
+.legacy-disclosure {
+  margin: 0 32px 18px 270px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  color: var(--muted);
+}
+@media (max-width: 980px) {
+  .platform-chart-row {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+  .platform-chart-row > span:last-child {
+    grid-column: 2;
+  }
+}
+@media (max-width: 680px) {
+  .platform-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .platform-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .platform-filters > label {
+    flex-basis: 130px;
+  }
+  .public-booking-dialog .modal-head {
+    margin: 18px 18px 0;
+  }
+  .public-booking-dialog .platform-form,
+  .platform-dialog {
+    padding: 18px;
+  }
+  .platform-auth-links {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .platform .platform-form .full {
+    grid-column: auto;
+  }
+  .legacy-return {
+    position: static;
+    display: inline-block;
+    margin: 12px 16px;
+    width: auto;
+  }
+  .legacy-disclosure {
+    margin: 12px 16px;
+  }
+}
+
+.platform .filters .search {
+  font-weight: 400;
+}
+.platform a.primary,
+.platform a.ghost {
+  text-decoration: none;
+  display: inline-block;
+}
+/* The original filter row used a div, rather than a padded form. */
+.platform #public-filters .ui-select-trigger,
+.platform #public-filters input {
+  min-height: var(--ui-control-height);
+}
+
+.platform #public-filters input {
+  min-height: 0;
+}
+/* Preserve the original div-based search row's inherited typography. */
+.platform #public-filters .search {
+  font-size: inherit;
+  line-height: normal;
+}
+/* Functional public extensions use the original driver cards, forms and tokens. */
+.public-driver-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.public-driver-name h2 {
+  overflow-wrap: anywhere;
+}
+.public-driver-name .avatar {
+  flex: none;
+  overflow: hidden;
+}
+.public-driver-name .avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.public-driver-actions {
+  margin-top: 14px;
+}
+.public-driver-actions a {
+  text-align: center;
+}
+.public-social-links {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+.public-message-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.office-map {
+  display: block;
+  width: 100%;
+  height: 320px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+}
+.booking-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+}
+.booking-steps li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.booking-steps li > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  font-weight: 650;
+  flex: none;
+}
+.booking-steps li[aria-current="step"] {
+  color: var(--primary);
+  font-weight: 650;
+}
+.booking-steps li[aria-current="step"] > span {
+  border-color: var(--primary);
+  background: var(--ui-selected);
+}
+.booking-flow > h2 {
+  margin-bottom: 14px;
+}
+.booking-flow > h2:focus {
+  outline: none;
+}
+.booking-flow .category-choice {
+  display: block;
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+  color: inherit;
+}
+.category-choice > input[type="radio"] {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 18px;
+  height: 18px;
+  z-index: 1;
+  accent-color: var(--primary);
+}
+.category-choice:has(input:checked) {
+  border-color: var(--primary);
+  box-shadow: inset 3px 0 var(--primary);
+  background: var(--ui-selected);
+}
+.category-choice:has(input:focus-visible) {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.category-choice .driver-image img {
+  object-fit: contain;
+}
+.category-choice .driver-body p {
+  font-weight: 400;
+}
+.public-booking-dialog > .booking-flow {
+  padding: 20px 24px 24px;
+}
+.booking-flow .booking-details-form {
+  padding: 0;
+  margin-top: 14px;
+}
+.booking-flow .automatic-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  font-size: 0.84rem;
+}
+.booking-flow .automatic-choice input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--primary);
+}
+.booking-summary {
+  margin-top: 18px;
+}
+.booking-summary p {
+  overflow-wrap: anywhere;
+}
+.booking-flow [aria-invalid="true"] {
+  border-color: #b23e49;
+}
+.booking-flow .upload-label small {
+  color: var(--muted);
+  font-weight: 400;
+}
+@media (max-width: 680px) {
+  .public-booking-dialog > .booking-flow {
+    padding: 18px;
+  }
+  .booking-steps {
+    gap: 8px;
+  }
+  .booking-steps li {
+    flex: 1 1 calc(50% - 8px);
+  }
+  .category-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .booking-flow .driver-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.platform-main h1{overflow-wrap:anywhere}
+.category-choice .driver-body{overflow-wrap:anywhere}
+.category-choice>input[type=radio],.booking-flow .automatic-choice input{padding:0;min-height:0}

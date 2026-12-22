@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const currentSession = await session(true);
+    if (!currentSession) return NextResponse.json({error:"Forbidden"},{status:403});
     const { __revision, ...data } = await readWorkspace();
     return NextResponse.json(
       {

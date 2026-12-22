@@ -39,7 +39,7 @@ type SelectState = {
 };
 const closedServerState = () => "{}";
 
-function WorkspaceSelect({ entry }: { entry: SelectEntry }) {
+export function WorkspaceSelect({ entry }: { entry: SelectEntry }) {
   const id = useId();
   const read = useCallback(() => readSelect(entry), [entry]);
   const state: SelectState = JSON.parse(

@@ -1,9 +1,11 @@
 generator client {
   provider = "prisma-client-js"
 }
+
 datasource db {
   provider = "postgresql"
 }
+
 enum TransportStatus {
   open
   assigned
@@ -11,65 +13,455 @@ enum TransportStatus {
   delivered
   cancelled
 }
+
 model Listing {
-  offers Offer[]
+  booking        Booking?
+  offers         Offer[]
   authorizations Authorization[]
-  id Int @id
-  vin String
-  car String
-  origin String
-  destination String
-  price Int
-  status TransportStatus
-  data Json
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             Int             @id
+  vin            String
+  car            String
+  origin         String
+  destination    String
+  price          Int
+  status         TransportStatus
+  data           Json
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
   @@index([status, price])
   @@index([vin])
 }
+
 model WorkspaceState {
-  key String @id
-  data Json
+  key       String   @id
+  data      Json
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
 model DemoSession {
-  id String @id
-  role String @default("customer")
-  driver String @default("მძღოლი 01 (დემო)")
+  id        String   @id
+  role      String   @default("customer")
+  driver    String   @default("მძღოლი 01 (დემო)")
   expiresAt DateTime
   createdAt DateTime @default(now())
+
   @@index([expiresAt])
 }
-model Driver {
-  id String @id
-  key String @unique
-  capacity Int
-  price Int
-  data Json
-  offers Offer[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+
+model DriverProfile {
+  userId                  String?                    @unique
+  user                    User?                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  approvalStatus          DriverApprovalStatus       @default(PENDING)
+  vehicleDescription      String                     @default("") @db.VarChar(160)
+  licensePlate            String                     @default("") @db.VarChar(30)
+  legacyName              String                     @default("")
+  version                 Int                        @default(0)
+  bookings                Booking[]                  @relation("ConfirmedBookings")
+  preferredBookings       Booking[]                  @relation("PreferredDriver")
+  publicDisplayName       String                     @default("") @db.VarChar(120)
+  publicDescription       String                     @default("") @db.VarChar(2000)
+  serviceAreas            String[]                   @default([])
+  availability            DriverAvailability         @default(UNAVAILABLE)
+  publicListingAuthorized Boolean                    @default(false)
+  publicConsent           Boolean                    @default(false)
+  publicReviewStatus      PublicReviewStatus         @default(DRAFT)
+  publicReviewedAt        DateTime?
+  categories              DriverVehicleCategory[]
+  photos                  DriverPhoto[]
+  previousAssignments     BookingAssignmentHistory[] @relation("PreviousDriver")
+  nextAssignments         BookingAssignmentHistory[] @relation("NextDriver")
+  transactions            FinancialTransaction[]
+  id                      String                     @id @default(cuid())
+  key                     String                     @unique @default(cuid())
+  capacity                Int                        @default(1)
+  price                   Int                        @default(1)
+  data                    Json                       @default("{}")
+  offers                  Offer[]
+  createdAt               DateTime                   @default(now())
+  updatedAt               DateTime                   @updatedAt
+
+  @@index([publicListingAuthorized, approvalStatus, availability], map: "Driver_public_directory_idx")
+  @@map("Driver")
 }
+
 model Offer {
-  id Int @id @default(autoincrement())
+  id        Int           @id @default(autoincrement())
   listingId Int
   driverKey String
-  price Int
-  listing Listing @relation(fields:[listingId], references:[id], onDelete:Cascade)
-  driver Driver @relation(fields:[driverKey], references:[key], onDelete:Cascade)
-  createdAt DateTime @default(now())
-  @@unique([listingId,driverKey])
+  price     Int
+  listing   Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  driver    DriverProfile @relation(fields: [driverKey], references: [key], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([listingId, driverKey])
 }
+
 model Authorization {
-  code String @id
+  code      String   @id
   listingId Int
-  listing Listing @relation(fields:[listingId], references:[id], onDelete:Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
   expiresAt DateTime
-  revoked Boolean @default(false)
-  used Boolean @default(false)
-  data Json
+  revoked   Boolean  @default(false)
+  used      Boolean  @default(false)
+  data      Json
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
   @@index([listingId])
+}
+
+enum UserRole {
+  GUEST
+  DRIVER
+  DISPATCHER
+  OWNER
+}
+
+enum DriverApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum BookingStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TransactionType {
+  REVENUE
+  DRIVER_PAYMENT
+  TRANSPORT_EXPENSE
+  ADDITIONAL_EXPENSE
+}
+
+enum PaymentStatus {
+  PAID
+  UNPAID
+}
+
+enum OperationalPermission {
+  BOOKING_READ
+  BOOKING_WRITE
+  BOOKING_ASSIGN
+  BOOKING_STATUS
+  DRIVER_READ
+  DRIVER_WRITE
+  DRIVER_REVIEW
+}
+
+model User {
+  id              String                     @id @default(cuid())
+  email           String                     @unique @db.VarChar(254)
+  phone           String                     @unique @db.VarChar(30)
+  firstName       String                     @db.VarChar(80)
+  lastName        String                     @db.VarChar(80)
+  passwordHash    String
+  role            UserRole                   @default(DRIVER)
+  permissions     OperationalPermission[]    @default([])
+  isActive        Boolean                    @default(true)
+  termsAcceptedAt DateTime?
+  driverProfile   DriverProfile?
+  sessions        Session[]
+  passwordResets  PasswordReset[]
+  createdBookings Booking[]                  @relation("BookingCreator")
+  statusChanges   BookingStatusHistory[]
+  assignments     BookingAssignmentHistory[]
+  transactions    FinancialTransaction[]
+  auditLogs       AuditLog[]
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+
+  @@index([role, isActive])
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, expiresAt])
+}
+
+model PasswordReset {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, expiresAt])
+}
+
+model Booking {
+  id                    String                     @id @default(cuid())
+  reference             String                     @unique
+  vehicleCategoryId     String?
+  vehicleCategory       VehicleCategory?           @relation(fields: [vehicleCategoryId], references: [id], onDelete: Restrict)
+  preferredDriverId     String?
+  preferredDriver       DriverProfile?             @relation("PreferredDriver", fields: [preferredDriverId], references: [id], onDelete: Restrict)
+  manufacturer          String                     @default("") @db.VarChar(80)
+  model                 String                     @default("") @db.VarChar(80)
+  productionYear        Int?
+  vehicleCondition      VehicleCondition?
+  vehicleAdditionalInfo String                     @default("") @db.VarChar(2000)
+  preferredTime         String?                    @db.VarChar(5)
+  submissionKey         String?                    @unique @db.VarChar(36)
+  submissionPayloadHash String?                    @db.VarChar(64)
+  photos                BookingPhoto[]
+  legacyListingId       Int?                       @unique
+  legacyListing         Listing?                   @relation(fields: [legacyListingId], references: [id], onDelete: Restrict)
+  customerName          String                     @db.VarChar(160)
+  customerPhone         String                     @default("") @db.VarChar(30)
+  customerEmail         String?                    @db.VarChar(254)
+  vehicle               String                     @db.VarChar(160)
+  vin                   String?                    @db.VarChar(17)
+  pickup                String                     @db.VarChar(240)
+  destination           String                     @db.VarChar(240)
+  transportationDate    DateTime                   @db.Date
+  customerNote          String                     @default("") @db.VarChar(2000)
+  internalNotes         String                     @default("") @db.VarChar(4000)
+  assignedDriverId      String?
+  assignedDriver        DriverProfile?             @relation("ConfirmedBookings", fields: [assignedDriverId], references: [id], onDelete: Restrict)
+  status                BookingStatus              @default(IN_PROGRESS)
+  completionDate        DateTime?
+  cancellationReason    String?                    @db.VarChar(1000)
+  archivedAt            DateTime?
+  createdById           String?
+  createdBy             User?                      @relation("BookingCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  version               Int                        @default(0)
+  statusHistory         BookingStatusHistory[]
+  assignmentHistory     BookingAssignmentHistory[]
+  transactions          FinancialTransaction[]
+  createdAt             DateTime                   @default(now())
+  updatedAt             DateTime                   @updatedAt
+
+  @@index([vehicleCategoryId])
+  @@index([preferredDriverId])
+  @@index([status, transportationDate])
+  @@index([assignedDriverId, status])
+  @@index([customerName])
+  @@index([archivedAt, createdAt])
+}
+
+model BookingStatusHistory {
+  id         String         @id @default(cuid())
+  bookingId  String
+  booking    Booking        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  reason     String?        @db.VarChar(1000)
+  actorId    String?
+  actor      User?          @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  createdAt  DateTime       @default(now())
+
+  @@index([bookingId, createdAt])
+}
+
+model BookingAssignmentHistory {
+  id               String         @id @default(cuid())
+  bookingId        String
+  booking          Booking        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  previousDriverId String?
+  previousDriver   DriverProfile? @relation("PreviousDriver", fields: [previousDriverId], references: [id], onDelete: Restrict)
+  nextDriverId     String?
+  nextDriver       DriverProfile? @relation("NextDriver", fields: [nextDriverId], references: [id], onDelete: Restrict)
+  actorId          String?
+  actor            User?          @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  reason           String?        @db.VarChar(1000)
+  createdAt        DateTime       @default(now())
+
+  @@index([bookingId, createdAt])
+}
+
+model FinancialTransaction {
+  id            String          @id @default(cuid())
+  bookingId     String?
+  booking       Booking?        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  driverId      String?
+  driver        DriverProfile?  @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  type          TransactionType
+  paymentStatus PaymentStatus   @default(UNPAID)
+  amount        Decimal         @db.Decimal(14, 2)
+  currency      String          @default("GEL") @db.VarChar(3)
+  occurredAt    DateTime        @db.Date
+  note          String          @default("") @db.VarChar(2000)
+  createdById   String
+  createdBy     User            @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([occurredAt, type, paymentStatus])
+  @@index([bookingId])
+  @@index([driverId])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorId      String?
+  actor        User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action       String   @db.VarChar(80)
+  resourceType String   @db.VarChar(40)
+  resourceId   String
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+
+  @@index([resourceType, resourceId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
+}
+
+model EmailOutbox {
+  id        String    @id @default(cuid())
+  recipient String    @db.VarChar(254)
+  subject   String    @db.VarChar(200)
+  text      String
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([sentAt, createdAt])
+}
+
+enum DriverAvailability {
+  AVAILABLE
+  BUSY
+  UNAVAILABLE
+}
+
+enum PublicReviewStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  REJECTED
+}
+
+enum VehicleCondition {
+  RUNNING
+  NON_RUNNING
+  DAMAGED
+}
+
+enum DriverPhotoKind {
+  PROFILE
+  TRANSPORTER
+}
+
+enum ImageProvider {
+  POSTGRES
+  S3
+}
+
+enum ContactMessageStatus {
+  NEW
+  READ
+  ARCHIVED
+}
+
+model VehicleCategory {
+  id             String                  @id @default(cuid())
+  slug           String                  @unique @db.VarChar(40)
+  nameKa         String                  @db.VarChar(80)
+  nameEn         String                  @db.VarChar(80)
+  nameRu         String                  @db.VarChar(80)
+  descriptionKa  String                  @db.VarChar(500)
+  descriptionEn  String                  @db.VarChar(500)
+  descriptionRu  String                  @db.VarChar(500)
+  vehicleTypesKa String                  @db.VarChar(300)
+  vehicleTypesEn String                  @db.VarChar(300)
+  vehicleTypesRu String                  @db.VarChar(300)
+  builtinImage   String                  @default("") @db.VarChar(100)
+  imageId        String?
+  image          StoredImage?            @relation(fields: [imageId], references: [id], onDelete: Restrict)
+  sortOrder      Int                     @default(0)
+  isActive       Boolean                 @default(true)
+  version        Int                     @default(0)
+  drivers        DriverVehicleCategory[]
+  bookings       Booking[]
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model DriverVehicleCategory {
+  driverId   String
+  driver     DriverProfile   @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  categoryId String
+  category   VehicleCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  enabled    Boolean         @default(true)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@id([driverId, categoryId])
+  @@index([categoryId, enabled])
+}
+
+model StoredImage {
+  id            String            @id @default(cuid())
+  provider      ImageProvider
+  objectKey     String            @unique
+  data          Bytes?
+  mimeType      String            @default("image/webp") @db.VarChar(40)
+  byteSize      Int
+  width         Int
+  height        Int
+  sha256        String            @db.VarChar(64)
+  createdAt     DateTime          @default(now())
+  driverPhotos  DriverPhoto[]
+  bookingPhotos BookingPhoto[]
+  categories    VehicleCategory[]
+}
+
+model DriverPhoto {
+  id        String          @id @default(cuid())
+  driverId  String
+  driver    DriverProfile   @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  imageId   String          @unique
+  image     StoredImage     @relation(fields: [imageId], references: [id], onDelete: Restrict)
+  kind      DriverPhotoKind
+  hiddenAt  DateTime?
+  createdAt DateTime        @default(now())
+
+  @@index([driverId, kind, hiddenAt])
+}
+
+model BookingPhoto {
+  id        String      @id @default(cuid())
+  bookingId String
+  booking   Booking     @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  imageId   String      @unique
+  image     StoredImage @relation(fields: [imageId], references: [id], onDelete: Restrict)
+  createdAt DateTime    @default(now())
+
+  @@index([bookingId])
+}
+
+model ContactMessage {
+  id        String               @id @default(cuid())
+  fullName  String               @db.VarChar(160)
+  phone     String               @db.VarChar(30)
+  email     String               @db.VarChar(254)
+  subject   String               @db.VarChar(160)
+  message   String               @db.VarChar(4000)
+  status    ContactMessageStatus @default(NEW)
+  version   Int                  @default(0)
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  @@index([status, createdAt])
 }

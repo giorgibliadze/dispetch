@@ -21,6 +21,7 @@ export const getServerSelects = () => empty;
 
 function eligible(select: HTMLSelectElement) {
   return (
+    !select.hasAttribute("data-managed-select") &&
     !select.hidden &&
     !select.multiple &&
     select.size <= 1 &&
