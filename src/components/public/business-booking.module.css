@@ -1,0 +1,52 @@
+.flow :global(.booking-steps) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.flow :global(.booking-steps) > li {
+  flex: 1 1 100px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 16px;
+}
+.day {
+  min-height: 64px;
+  padding: 8px 4px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  font: inherit;
+}
+.day small {
+  display: block;
+  font-size: 11px;
+}
+.day[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.available {
+  color: #166534;
+  background: #dcfce7;
+}
+.partial {
+  color: #854d0e;
+  background: #fef9c3;
+}
+.occupied {
+  color: #991b1b;
+  background: #fee2e2;
+}
+.rest {
+  color: #475569;
+  background: #e2e8f0;
+}
+@media (max-width: 600px) {
+  .calendar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

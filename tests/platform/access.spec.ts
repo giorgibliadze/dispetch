@@ -1,3 +1,5 @@
+import { Pool } from "pg";
+import sharp from "sharp";
 import {
   test,
   expect,
@@ -97,6 +99,23 @@ test("full role boundaries, persistence, workflow and exact ledger", async () =>
   let booking = rows.items[0];
   expect(booking.status).toBe("IN_PROGRESS");
   expect(booking.assignedDriverId).toBeNull();
+  // Synthetic priced legacy record. Actual pricing APIs and immutable snapshots
+  // are exercised comprehensively in test:business.
+  const connectionString =
+    process.env.PLATFORM_TEST_DATABASE_URL ||
+    "postgresql://dispech:dispech_local@localhost:35433/dispech_multirole_e2e";
+  if (new URL(connectionString).pathname !== "/dispech_multirole_e2e")
+    throw new Error("Use the isolated test database");
+  const fixturePool = new Pool({ connectionString });
+  try {
+    await fixturePool.query(
+      'UPDATE "Booking" SET "priceSnapshot"=10.00 WHERE id=$1',
+      [booking.id],
+    );
+  } finally {
+    await fixturePool.end();
+  }
+
   const assign = () =>
     dispatcher.post(`/api/management/bookings/${booking.id}/assignment`, {
       data: {
@@ -252,15 +271,48 @@ test("full role boundaries, persistence, workflow and exact ledger", async () =>
       (row: { amount: unknown }) => typeof row.amount === "string",
     ),
   ).toBe(true);
+  const privacy = await (
+    await owner.get("/api/management/business-settings")
+  ).json();
+  expect(
+    (
+      await owner.patch("/api/management/business-settings", {
+        data: {
+          legalName: "Synthetic test company",
+          invoiceLegalConfirmed: false,
+          documentRetentionDays: 30,
+          retentionPolicy:
+            "Synthetic regression documents only, thirty-day retention.",
+          version: privacy.version,
+          confirmed: true,
+        },
+      })
+    ).status(),
+  ).toBe(200);
+  const photograph = await sharp({
+    create: { width: 32, height: 32, channels: 3, background: "#338899" },
+  })
+    .png()
+    .toBuffer();
   const emp = await owner.post("/api/management/employees", {
-    data: {
-      firstName: "Restricted",
-      lastName: "Dispatcher",
-      email: `restricted-${suffix}@test.invalid`,
-      phone: `+99554${suffix.slice(-7)}`,
-      password,
-      passwordConfirmation: password,
-      permissions: ["DRIVER_READ"],
+    multipart: {
+      payload: JSON.stringify({
+        personalId: `00${suffix.slice(-9)}`,
+        account: {
+          firstName: "Restricted",
+          lastName: "Dispatcher",
+          email: `restricted-${suffix}@test.invalid`,
+          phone: `+99554${suffix.slice(-7)}`,
+          password,
+          passwordConfirmation: password,
+          permissions: ["DRIVER_READ"],
+        },
+      }),
+      file: {
+        name: "synthetic.png",
+        mimeType: "image/png",
+        buffer: photograph,
+      },
     },
   });
   expect(emp.status(), await emp.text()).toBe(200);

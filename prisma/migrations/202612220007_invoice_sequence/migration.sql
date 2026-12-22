@@ -1,0 +1,1 @@
+CREATE SEQUENCE "invoice_number_seq" AS BIGINT START WITH 1;

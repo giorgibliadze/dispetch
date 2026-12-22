@@ -19,7 +19,6 @@ export const permissions = [
   "BOOKING_ASSIGN",
   "BOOKING_STATUS",
   "DRIVER_READ",
-  "DRIVER_WRITE",
   "DRIVER_REVIEW",
 ] as const;
 export const registration = z
@@ -122,6 +121,36 @@ export const changeStatus = z
     message: "Cancellation reason required",
   });
 export const bookingFilters = z.object({
+  vehicleCategoryId: z.string().max(100).optional(),
+  completedFrom: z.iso.date().optional(),
+  completedTo: z.iso.date().optional(),
+  customerId: z.string().max(100).optional(),
+  serviceId: z.string().max(100).optional(),
+  vehicleBodyType: z
+    .enum(["SEDAN", "SUV", "HATCHBACK", "PICKUP", "MINIBUS"])
+    .optional(),
+  condition: z.enum(["drives", "doesNotDrive", "doesNotStart"]).optional(),
+  minPrice: z
+    .string()
+    .regex(/^\d{1,12}(\.\d{1,2})?$/)
+    .optional(),
+  maxPrice: z
+    .string()
+    .regex(/^\d{1,12}(\.\d{1,2})?$/)
+    .optional(),
+  createdFrom: z.iso.date().optional(),
+  createdTo: z.iso.date().optional(),
+  assignment: z.enum(["assigned", "unassigned"]).optional(),
+  sort: z
+    .enum([
+      "newest",
+      "oldest",
+      "priceAsc",
+      "priceDesc",
+      "transportDate",
+      "status",
+    ])
+    .default("newest"),
   q: z.string().trim().max(160).default(""),
   status: z.enum(["IN_PROGRESS", "COMPLETED", "CANCELLED"]).optional(),
   driverId: z.string().optional(),
@@ -195,6 +224,34 @@ export const financeInput = z
     message: "Driver required",
   });
 export const periodFilters = z.object({
+  q: z.string().trim().max(160).default(""),
+  categoryId: z.string().max(100).optional(),
+  preset: z
+    .enum([
+      "today",
+      "last7",
+      "currentMonth",
+      "previousMonth",
+      "currentYear",
+      "custom",
+    ])
+    .optional(),
+  ledgerPage: z.coerce.number().int().min(1).default(1),
+  sort: z
+    .enum([
+      "newest",
+      "oldest",
+      "priceAsc",
+      "priceDesc",
+      "name",
+      "count",
+      "completed",
+    ])
+    .default("newest"),
+  driverId: z.string().max(100).optional(),
+  serviceId: z.string().max(100).optional(),
+  month: z.coerce.number().int().min(1).max(12).optional(),
+  year: z.coerce.number().int().min(2000).max(2200).optional(),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
   group: z.enum(["month", "year"]).default("month"),

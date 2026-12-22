@@ -53,7 +53,9 @@ export function hasPermission(
 ) {
   return (
     user.role === "OWNER" ||
-    (user.role === "DISPATCHER" && user.permissions.includes(permission))
+    (user.role === "DISPATCHER" &&
+      permission !== "DRIVER_WRITE" &&
+      user.permissions.includes(permission))
   );
 }
 export async function requireUser() {

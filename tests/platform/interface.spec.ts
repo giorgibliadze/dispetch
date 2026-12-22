@@ -273,7 +273,7 @@ test("management booking and driver details are consistent in every locale and t
   });
 });
 
-test("real browser forms submit bookings, registration, recovery, login and exact finance amounts", async ({
+test("real browser registration, recovery, login and exact finance amounts", async ({
   page,
   context,
 }) => {
@@ -282,44 +282,8 @@ test("real browser forms submit bookings, registration, recovery, login and exac
   const suffix = Date.now().toString(),
     email = `browser-${suffix}@test.invalid`,
     phone = `+99557${suffix.slice(-7)}`;
-  await page.goto("/");
-  await page.locator("#newLoad").click();
-  await expect(page.locator("#booking[open]")).toBeVisible();
-  await page
-    .locator('#booking input[name="vehicleCategoryId"]')
-    .first()
-    .check();
-  await page
-    .locator("#booking")
-    .getByRole("button", { name: "Next", exact: true })
-    .click();
-  await page
-    .locator("#booking")
-    .getByRole("button", { name: "Next", exact: true })
-    .click();
-  for (const [name, value] of Object.entries({
-    customerName: "Browser customer",
-    customerPhone: phone,
-    manufacturer: "Toyota",
-    model: "Prius",
-    productionYear: "2025",
-    pickup: "Tbilisi",
-    destination: "Batumi",
-    transportationDate: "2027-02-03",
-  }))
-    await page.locator(`input[name="${name}"]`).fill(value);
-  const submitted = page.waitForResponse(
-    (res) =>
-      res.url().endsWith("/api/public/booking-requests") &&
-      res.request().method() === "POST",
-  );
-  await page
-    .locator("#booking form")
-    .getByRole("button", { name: "Submit request" })
-    .click();
-  const submission = await submitted;
-  expect(submission.status(), await submission.text()).toBe(200);
-  await expect(page.locator('#booking [role="status"]')).toContainText("GAT-");
+  // The extended seven-stage booking submission is covered in all languages by
+  // test:business:ui; this regression retains registration/recovery/finance coverage.
   await page.goto("/driver/register");
   for (const [name, value] of Object.entries({
     firstName: "Browser",
@@ -390,20 +354,23 @@ test("real browser forms submit bookings, registration, recovery, login and exac
   await page.locator("form").getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/management\/dashboard/);
   await page.goto("/management/finance");
+  await page
+    .getByRole("button", { name: "Add transaction", exact: true })
+    .click();
   await page.locator('input[name="amount"]').fill("0.10");
   await page.locator('input[name="occurredAt"]').fill("2027-02-03");
   const form = page
     .locator("form")
     .filter({ has: page.locator('input[name="amount"]') });
   await form.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.locator("dialog[open]")).toBeVisible();
+  await expect(page.locator("dialog.platform-dialog[open]")).toBeVisible();
   const posted = page.waitForResponse(
     (res) =>
       res.url().endsWith("/api/management/finance") &&
       res.request().method() === "POST",
   );
   await page
-    .locator("dialog[open]")
+    .locator("dialog.platform-dialog[open]")
     .getByRole("button", { name: "Confirm change" })
     .click();
   const response = await posted;

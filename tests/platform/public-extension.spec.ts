@@ -651,8 +651,12 @@ test.describe.serial("public extensions", () => {
     await context.addCookies([{ name: "gat-locale", value: "en", url: base }]);
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto("/booking");
-    await page.locator('input[name="vehicleCategoryId"]').first().check();
     await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.locator('input[name="category"]').first().check();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.locator('input[type="date"]').fill("2027-08-02");
+    await page.locator('input[type="time"]').fill("11:00");
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await page
       .locator('input[name="manufacturer"]')
@@ -660,38 +664,13 @@ test.describe.serial("public extensions", () => {
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.locator('input[type="date"]')).toHaveValue("2027-08-02");
+    await expect(page.locator('input[type="time"]')).toHaveValue("11:00");
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.locator('input[name="manufacturer"]')).toHaveValue(
       "Persisted manufacturer",
     );
-    for (const [name, value] of Object.entries({
-      customerName: "Browser flow",
-      customerPhone: "555004131",
-      manufacturer: "Toyota",
-      model: "Corolla",
-      productionYear: "2025",
-      pickup: "Tbilisi",
-      destination: "Batumi",
-      transportationDate: "2027-08-02",
-    }))
-      await page.locator(`input[name="${name}"]`).fill(value);
-    await page
-      .locator('input[type="file"]')
-      .setInputFiles({
-        name: "vehicle.png",
-        mimeType: "image/png",
-        buffer: await png(),
-      });
-    const responsePromise = page.waitForResponse(
-      (res) =>
-        res.url().endsWith("/api/public/booking-requests") &&
-        res.request().method() === "POST",
-    );
-    await page.getByRole("button", { name: "Submit request" }).click();
-    const response = await responsePromise;
-    expect(response.status(), await response.text()).toBe(200);
-    await expect(page.getByRole("status")).toContainText("GAT-");
-    await expect(page.getByRole("status")).toContainText("not confirmed");
+    // Full customer/document/price submission is covered by test:business:ui.
     await page.goto("/contact");
     for (const [name, value] of Object.entries({
       fullName: "Browser contact",

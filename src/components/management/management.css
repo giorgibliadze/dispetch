@@ -1,0 +1,514 @@
+/* Scoped to management content: public pages, header and sidebar retain their styles. */
+.management-ui {
+  --mg-radius: 10px;
+  --card: var(--ui-surface);
+  --bg: var(--ui-hover);
+  --text: var(--ui-text);
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.management-ui > * {
+  min-width: 0;
+}
+.management-ui .platform-panel {
+  margin: 0;
+  border-radius: var(--mg-radius);
+}
+.management-ui .platform-table-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--mg-radius);
+  overflow: auto;
+  max-height: min(70vh, 760px);
+  scrollbar-gutter: stable;
+  background: var(--card);
+}
+.management-ui table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 0.8rem;
+}
+.management-ui table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface, var(--bg));
+  color: var(--muted);
+  font-size: 0.73rem;
+  font-weight: 650;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.management-ui table :is(th, td) {
+  padding: 11px 14px;
+  vertical-align: middle;
+}
+.management-ui table td {
+  border-bottom: 1px solid var(--line);
+  line-height: 1.45;
+}
+.management-ui table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.management-ui table tbody tr {
+  transition: background-color 160ms ease;
+}
+.management-ui table tbody tr:hover {
+  background: color-mix(in srgb, var(--muted) 6%, transparent);
+}
+.management-ui table small {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.management-ui .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.management-ui table tfoot :is(td, th) {
+  background: color-mix(in srgb, var(--lime) 9%, var(--card));
+  font-weight: 700;
+  border-top: 1px solid var(--line);
+  position: static;
+}
+.management-ui .platform-badge {
+  font-size: 0.68rem;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.management-ui .status-in_progress {
+  background: #fef3c7;
+  color: #854d0e;
+}
+.management-ui .status-completed {
+  background: #dcfce7;
+  color: #166534;
+}
+.management-ui .status-cancelled {
+  background: #fee2e2;
+  color: #991b1b;
+}
+:root[data-theme="dark"] .management-ui .status-in_progress {
+  background: #422f13;
+  color: #fde68a;
+}
+:root[data-theme="dark"] .management-ui .status-completed {
+  background: #153d2a;
+  color: #86efac;
+}
+:root[data-theme="dark"] .management-ui .status-cancelled {
+  background: #451f26;
+  color: #fca5a5;
+}
+.management-ui .platform-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 12px 0;
+}
+.management-ui .platform-filters label {
+  flex: 1 1 145px;
+  max-width: 260px;
+  font-size: 0.73rem;
+  gap: 5px;
+}
+.management-ui
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    .ui-select-trigger
+  ) {
+  min-height: 36px;
+  padding-block: 8px;
+}
+.management-ui .platform-metrics {
+  margin: 0;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+}
+.management-ui .platform-metrics .stat {
+  padding: 14px 16px;
+  border-radius: var(--mg-radius);
+  min-height: 92px;
+}
+.management-ui .platform-metrics .stat strong {
+  font-size: 1.35rem;
+}
+.management-ui .platform-metrics .stat-top {
+  margin-bottom: 9px;
+}
+.management-ui .mg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.management-ui .mg-toolbar h2 {
+  margin: 0;
+  flex: 1;
+}
+.management-ui .mg-count {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.management-ui .mg-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 14px;
+  align-items: center;
+  font-size: 0.73rem;
+}
+.management-ui .mg-filter {
+  padding: 4px 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.management-ui .mg-actions {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.management-ui .mg-actions :is(button, a),
+.management-ui td .modal-actions > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 7px;
+}
+.management-ui td .modal-actions {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.management-ui td .modal-actions p:empty {
+  display: none;
+}
+.management-ui .mg-dialog {
+  max-width: min(860px, calc(100vw - 28px));
+  width: 800px;
+  max-height: 85dvh;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px;
+  color: var(--text);
+  background: var(--card);
+  overflow: auto;
+}
+.management-ui .mg-dialog::backdrop {
+  background: #07101d66;
+}
+.management-ui .mg-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.management-ui .mg-dialog-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.management-ui .platform-form {
+  gap: 12px;
+}
+.management-ui .platform-form .field {
+  font-size: 0.77rem;
+}
+.management-ui .mg-progress {
+  height: 7px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--line);
+  min-width: 90px;
+  display: flex;
+}
+.management-ui .mg-progress > span {
+  height: 100%;
+  display: block;
+}
+.management-ui .mg-progress .completed {
+  background: #22a06b;
+}
+.management-ui .mg-progress .in-progress {
+  background: #e5b33f;
+}
+.management-ui .mg-progress .cancelled {
+  background: #d65b64;
+}
+.management-ui .mg-progress .company {
+  background: var(--lime);
+}
+.management-ui .mg-progress .driver {
+  background: var(--blue, #426fa5);
+}
+.management-ui .mg-split {
+  height: 14px;
+  margin: 15px 0 10px;
+}
+.management-ui .mg-split-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+}
+.management-ui .mg-split-labels strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 1.15rem;
+}
+.management-ui .mg-gross {
+  font-size: 1.8rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.management-ui .mg-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.management-ui .mg-tabs a {
+  font-size: 0.76rem;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.management-ui .mg-tabs a[aria-current="page"] {
+  border-color: var(--lime);
+  background: color-mix(in srgb, var(--lime) 12%, var(--card));
+}
+.management-ui .mg-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  object-fit: cover;
+  flex: none;
+}
+.management-ui .mg-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 150px;
+}
+.management-ui .mg-link-row a {
+  display: block;
+}
+.management-ui .mg-chart {
+  display: grid;
+  gap: 9px;
+  padding: 12px 0;
+}
+.management-ui .mg-chart-row {
+  display: grid;
+  grid-template-columns: minmax(95px, 150px) 1fr minmax(80px, auto);
+  gap: 12px;
+  align-items: center;
+  font-size: 0.76rem;
+}
+.management-ui .mg-chart-row > span {
+  overflow-wrap: anywhere;
+}
+.management-ui .mg-chart-row .mg-progress {
+  height: 9px;
+}
+@media (max-width: 600px) {
+  .management-ui {
+    gap: 12px;
+  }
+  .management-ui .platform-panel {
+    padding: 14px;
+  }
+  .management-ui .platform-filters label {
+    max-width: none;
+  }
+  .management-ui table :is(th, td) {
+    padding: 9px 11px;
+  }
+  .management-ui .mg-chart-row {
+    grid-template-columns: 95px 1fr 85px;
+    gap: 7px;
+  }
+  .management-ui .mg-dialog {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .management-ui * {
+    transition: none !important;
+  }
+}
+
+.management-ui .mg-link-row {
+  cursor: pointer;
+}
+.management-ui fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+}
+.management-ui fieldset legend {
+  font-size: 0.8rem;
+  font-weight: 650;
+  padding: 0 6px;
+}
+
+.management-ui .platform-filters.suite-toolbar {
+  padding: 12px;
+}
+.management-ui .platform-table-wrap th:first-child,
+.management-ui .platform-table-wrap td:first-child {
+  min-width: 160px;
+}
+.management-ui table td small {
+  max-width: 250px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.management-ui .mg-actions > .primary {
+  white-space: normal;
+  max-width: 100%;
+  text-align: center;
+}
+
+/* Booking list only: retain the established table and workspace presentation. */
+.management-ui .booking-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+.management-ui .booking-search {
+  display: flex;
+  align-items: center;
+  flex: 1 1 410px;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.management-ui .booking-search-field {
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  gap: 6px;
+  min-width: 0;
+}
+.management-ui .booking-search-field input {
+  width: 100%;
+  min-width: 0;
+}
+.management-ui .booking-search-field button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 36px;
+}
+.management-ui .booking-sort {
+  flex: 0 1 180px;
+  min-width: 145px;
+}
+.management-ui .booking-list-toolbar .modal-actions {
+  margin: 0;
+  gap: 6px;
+}
+.management-ui .booking-list-toolbar .modal-actions p:empty {
+  display: none;
+}
+.management-ui .booking-list-toolbar > .primary {
+  padding: 9px 12px;
+}
+.management-ui .booking-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+.management-ui .booking-pagination nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.management-ui .booking-pagination [aria-disabled="true"] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.management-ui .booking-pagination [aria-current="page"] {
+  border-color: var(--primary);
+  color: var(--ui-focus);
+  background: var(--ui-selected);
+  font-weight: 700;
+}
+.management-ui .booking-scope-note {
+  font-size: 0.73rem;
+  margin: 0 0 8px;
+}
+@media (max-width: 600px) {
+  .management-ui .booking-search {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+  .management-ui .booking-search-field {
+    flex-basis: 100%;
+  }
+  .management-ui .booking-sort {
+    flex: 1 1 100%;
+  }
+  .management-ui .booking-list-toolbar > .modal-actions {
+    flex-wrap: wrap;
+  }
+  .management-ui .booking-pagination .ghost {
+    padding: 7px 9px;
+  }
+}
+
+.management-ui .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.management-ui .booking-search > label {
+  margin: 0;
+}
+.management-ui .booking-list-toolbar .booking-export-actions {
+  justify-content: flex-start;
+  align-items: center;
+}
+.management-ui .booking-export-label {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.management-ui .booking-list-toolbar ~ .mg-tabs a {
+  color: var(--ui-text);
+  text-decoration: none;
+}
+.management-ui .booking-list-toolbar ~ .mg-tabs a[aria-current="page"],
+.management-ui .booking-list-toolbar ~ .mg-tabs a:hover {
+  color: var(--ui-focus);
+}

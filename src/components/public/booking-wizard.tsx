@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Check } from "lucide-react";
@@ -11,401 +11,601 @@ import {
   type PublicCategory,
   type PublicDriver,
 } from "@/lib/public-types";
-import { flowInput, vehicleConditions } from "@/schemas/public-platform";
+import { vehicleBodies } from "@/schemas/business";
 import { DriverCard } from "./driver-card";
 import { notifyDataChanged } from "@/lib/data-sync";
+import { tbilisiDay } from "@/server/business/time";
+import styles from "./business-booking.module.css";
+type Named = { id: string; nameKa: string; nameEn: string; nameRu: string };
+type Service = Named & {
+  code: string;
+  descriptionKa: string;
+  descriptionEn: string;
+  descriptionRu: string;
+  imagePath: string;
+  requiresVehicle: boolean;
+  requiresCategory: boolean;
+  requiresContainer: boolean;
+  durationMinutes: number;
+};
+type Catalog = {
+  phone: string;
+  phoneHref: string;
+  emergencyAlwaysAvailable: boolean;
+  services: Service[];
+  transporters: Named[];
+  privacy: { retentionDays: number; notice: string } | null;
+};
+type Day = { date: string; state: string; slots: string[] };
+type Quote = {
+  priceRuleId: string | null;
+  amount: string | null;
+  currency: string;
+  assistanceRequired: boolean;
+};
 const defaults = {
-  customerName: "",
+  firstName: "",
+  lastName: "",
   customerPhone: "",
   customerEmail: "",
+  personalId: "",
   manufacturer: "",
   model: "",
   productionYear: "",
-  vehicleCondition: "RUNNING",
-  vehicleAdditionalInfo: "",
   pickup: "",
   destination: "",
-  transportationDate: "",
-  preferredTime: "",
+  containerNumber: "",
   customerNote: "",
+  internalNotes: "",
 };
-type Details = typeof defaults;
+const steps = [
+  "serviceId",
+  "stepCategory",
+  "stepDriver",
+  "calendar",
+  "stepDetails",
+  "summary",
+  "stepSuccess",
+];
 export function BookingWizard({
   language,
+  management = false,
+  initialService = "",
   initialCategory = "",
   initialDriver = "",
 }: {
   language: Locale;
+  management?: boolean;
+  initialService?: string;
   initialCategory?: string;
   initialDriver?: string;
 }) {
   const t = translator(language),
+    [serviceDetails, setServiceDetails] = useState<
+      Record<string, string | number>
+    >({}),
     [step, setStep] = useState(1),
+    [catalog, setCatalog] = useState<Catalog | null>(null),
     [categories, setCategories] = useState<PublicCategory[]>([]),
+    [serviceId, setServiceId] = useState(""),
+    [categoryId, setCategoryId] = useState(initialCategory),
+    [transporter, setTransporter] = useState(""),
+    [body, setBody] = useState("SEDAN"),
+    [starts, setStarts] = useState(true),
+    [drives, setDrives] = useState(true),
     [drivers, setDrivers] = useState<PublicDriver[]>([]),
     [selectedDriver, setSelectedDriver] = useState<PublicDriver | null>(null),
-    [driversLoading, setDriversLoading] = useState(Boolean(initialCategory)),
-    [categoryId, setCategoryId] = useState(initialCategory),
     [driverId, setDriverId] = useState<string | null>(initialDriver || null),
-    [details, setDetails] = useState<Details>(defaults),
-    [photos, setPhotos] = useState<File[]>([]),
-    [busy, setBusy] = useState(false),
-    [loading, setLoading] = useState(true),
-    [error, setError] = useState(""),
-    [fieldErrors, setFieldErrors] = useState<string[]>([]),
-    [reference, setReference] = useState(""),
     [page, setPage] = useState(1),
-    [pages, setPages] = useState(1);
-  const key = useRef<string>(""),
+    [pages, setPages] = useState(1),
+    [date, setDate] = useState(""),
+    [time, setTime] = useState(""),
+    [days, setDays] = useState<Day[]>([]),
+    [calendarFrom, setCalendarFrom] = useState(tbilisiDay()),
+    [details, setDetails] = useState(defaults),
+    [identity, setIdentity] = useState<File | null>(null),
+    [photos, setPhotos] = useState<File[]>([]),
+    [preview, setPreview] = useState(""),
+    [privacy, setPrivacy] = useState(false),
+    [quote, setQuote] = useState<Quote | null>(null),
+    [reference, setReference] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [loading, setLoading] = useState(false);
+  const key = useRef(""),
     pending = useRef(false),
     heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/public/vehicle-categories", { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error();
-        return response.json();
-      })
-      .then((items: PublicCategory[]) => {
-        setCategories(items);
-        if (
-          initialCategory &&
-          !items.some((item) => item.id === initialCategory)
-        )
-          setCategoryId("");
-      })
-      .catch((error) => {
-        if (error.name !== "AbortError") {
-          setError("error");
-          setDriversLoading(false);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [initialCategory]);
-  useEffect(() => {
-    if (!categoryId) return;
-    const controller = new AbortController();
-    const params = new URLSearchParams({ categoryId, page: String(page) });
-    fetch("/api/public/drivers?" + params, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error();
-        return response.json();
-      })
-      .then((data) => {
-        setDrivers(data.items);
-        setPages(data.pages);
-        setDriversLoading(false);
-      })
-      .catch((error) => {
-        if (error.name !== "AbortError") {
-          setError("error");
-          setDriversLoading(false);
-        }
-      });
-    return () => controller.abort();
-  }, [categoryId, page]);
-  useEffect(() => {
-    if (!initialDriver) return;
-    const controller = new AbortController();
-    fetch("/api/public/drivers/" + encodeURIComponent(initialDriver), {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) throw new Error();
-        return response.json();
-      })
-      .then((item: PublicDriver) => {
-        if (
-          item.availability === "AVAILABLE" &&
-          (!initialCategory ||
-            item.categories.some((row) => row.category.id === initialCategory))
-        )
-          setSelectedDriver((previous) => previous || item);
-        else {
-          setDriverId(null);
-          setError("driverChanged");
-        }
-      })
-      .catch((error) => {
-        if (error.name !== "AbortError") {
-          setDriverId(null);
-          setError("driverChanged");
-        }
-      });
-    return () => controller.abort();
-  }, [initialDriver, initialCategory]);
-  const category = categories.find((item) => item.id === categoryId),
+  const service = catalog?.services.find((s) => s.id === serviceId),
+    category = categories.find((c) => c.id === categoryId),
     driver =
       (selectedDriver?.id === driverId ? selectedDriver : null) ||
-      drivers.find((item) => item.id === driverId);
-  function move(value: number) {
-    setStep(value);
+      drivers.find((d) => d.id === driverId);
+  const name = (row: Named) =>
+    language === "ka"
+      ? row.nameKa
+      : language === "ru"
+        ? row.nameRu
+        : row.nameEn;
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      fetch("/api/public/services", { signal: controller.signal }),
+      fetch("/api/public/vehicle-categories", { signal: controller.signal }),
+    ])
+      .then(async ([a, b]) => {
+        if (!a.ok || !b.ok) throw new Error("error");
+        const c = (await a.json()) as Catalog;
+        setCatalog(c);
+        setCategories(await b.json());
+        setServiceId(
+          c.services.find((s) => s.id === initialService)?.id ||
+            c.services.find((s) => s.code === "TRANSPORT")?.id ||
+            c.services[0]?.id ||
+            "",
+        );
+      })
+      .catch((e) => {
+        if (e.name !== "AbortError") setError(e.message);
+      });
+    return () => controller.abort();
+  }, [initialService]);
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
+  useEffect(() => {
+    if (!serviceId || step !== 3) return;
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      serviceId,
+      categoryId: service?.requiresCategory ? categoryId : "",
+      transporterTypeId: transporter,
+      ...(service?.requiresVehicle
+        ? {
+            vehicleBodyType: body,
+            engineStarts: String(starts),
+            vehicleDrives: String(drives),
+          }
+        : {}),
+      ...(initialDriver && driverId === initialDriver
+        ? { driverId: initialDriver }
+        : {}),
+      page: String(page),
+    });
+    fetch("/api/public/eligible-drivers?" + params, {
+      signal: controller.signal,
+    })
+      .then(async (r) => {
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error);
+        setDrivers(data.items);
+        const preferred = data.items.find(
+          (d: PublicDriver) => d.id === driverId,
+        );
+        if (preferred) setSelectedDriver(preferred);
+        setPages(data.pages);
+        if (
+          initialDriver &&
+          driverId === initialDriver &&
+          !data.items.some((d: PublicDriver) => d.id === initialDriver)
+        )
+          setDriverId(null);
+      })
+      .catch((e) => {
+        if (e.name !== "AbortError") setError(e.message);
+      });
+    return () => controller.abort();
+  }, [
+    step,
+    serviceId,
+    categoryId,
+    transporter,
+    body,
+    starts,
+    drives,
+    page,
+    service?.requiresCategory,
+    service?.requiresVehicle,
+    initialDriver,
+    driverId,
+  ]);
+  useEffect(() => {
+    if (step !== 4 || !driverId || !serviceId) return;
+    const controller = new AbortController();
+    fetch(
+      "/api/public/calendar?" +
+        new URLSearchParams({
+          driverId,
+          serviceId,
+          from: calendarFrom,
+          days: "28",
+        }),
+      { signal: controller.signal },
+    )
+      .then(async (r) => {
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error);
+        setDays(data);
+      })
+      .catch((e) => {
+        if (e.name !== "AbortError") setError(e.message);
+      });
+    return () => controller.abort();
+  }, [step, driverId, serviceId, calendarFrom]);
+  function move(next: number) {
+    setStep(next);
     setError("");
     requestAnimationFrame(() => heading.current?.focus());
   }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending.current) return;
-    const parsed = flowInput.safeParse({
-      ...details,
-      vehicleCategoryId: categoryId,
-      preferredDriverId: driverId,
-      idempotencyKey: key.current || crypto.randomUUID(),
-    });
-    if (!parsed.success) {
-      setFieldErrors([
-        ...new Set(parsed.error.issues.map((issue) => String(issue.path[0]))),
-      ]);
-      setError("validationFields");
-      return;
+  function resetPreference() {
+    setDriverId(null);
+    setDate("");
+    setTime("");
+    setDays([]);
+    setQuote(null);
+  }
+  async function review() {
+    setLoading(true);
+    setError("");
+    try {
+      const r = await fetch(
+        "/api/public/quote?" +
+          new URLSearchParams({
+            serviceId,
+            vehicleCategoryId: service?.requiresCategory ? categoryId : "",
+            transporterTypeId: transporter,
+            routeKey: "",
+            pickup: details.pickup,
+            destination: details.destination,
+          }),
+      );
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error);
+      setQuote(data);
+      move(6);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "error");
+    } finally {
+      setLoading(false);
     }
-    if (
-      photos.length > 4 ||
-      photos.some(
-        (file) =>
-          file.size > 5 * 1024 * 1024 ||
-          !["image/jpeg", "image/png", "image/webp"].includes(file.type),
-      )
-    ) {
-      setError("imageError");
-      return;
-    }
-    key.current = parsed.data.idempotencyKey;
+  }
+  async function submit() {
+    if (pending.current || !service || !quote || !identity) return;
     pending.current = true;
     setBusy(true);
     setError("");
-    setFieldErrors([]);
-    const payload = new FormData();
-    payload.set("payload", JSON.stringify(parsed.data));
-    for (const photo of photos) payload.append("photos", photo);
+    key.current ||= crypto.randomUUID();
+    const payload = {
+      ...details,
+      ...(!service.requiresVehicle
+        ? { manufacturer: "", model: "", productionYear: "" }
+        : {}),
+      serviceDetails,
+      idempotencyKey: key.current,
+      serviceId,
+      vehicleCategoryId: service.requiresCategory ? categoryId : "",
+      transporterTypeId: transporter,
+      preferredDriverId: driverId,
+      transportationDate: date,
+      preferredTime: time,
+      privacyAccepted: privacy,
+      vehicleBodyType: service.requiresVehicle ? body : null,
+      engineStarts: service.requiresVehicle ? starts : null,
+      vehicleDrives: service.requiresVehicle ? drives : null,
+      routeKey: "",
+      expectedPriceRuleId: quote.priceRuleId,
+      expectedPrice: quote.amount,
+    };
+    const form = new FormData();
+    form.set("payload", JSON.stringify(payload));
+    form.set("identity", identity);
+    for (const photo of photos) form.append("photos", photo);
     try {
-      const response = await fetch("/api/public/booking-requests", {
+      const r = await fetch("/api/public/business-bookings", {
         method: "POST",
-        body: payload,
+        body: form,
       });
-      const result = await response.json();
-      if (!response.ok) {
-        if (result.error === "INVALID_CATEGORY") {
-          setStep(1);
-          setCategoryId("");
-          setDriverId(null);
-          setSelectedDriver(null);
-          const catalog = await fetch("/api/public/vehicle-categories");
-          if (catalog.ok) setCategories(await catalog.json());
-          setError("categoryChanged");
-        } else if (result.error === "PREFERRED_DRIVER_UNAVAILABLE") {
-          setStep(2);
-          setDriverId(null);
-          setSelectedDriver(null);
-          const available = await fetch(
-            "/api/public/drivers?" +
-              new URLSearchParams({ categoryId, page: String(page) }),
-          );
-          if (available.ok) {
-            const result = await available.json();
-            setDrivers(result.items);
-            setPages(result.pages);
-          }
-          setDriversLoading(false);
-          setError("driverChanged");
-        } else if (
-          [
-            "INVALID_IMAGE",
-            "INVALID_IMAGE_SIZE",
-            "INVALID_IMAGE_TYPE",
-            "PHOTO_LIMIT",
-          ].includes(result.error)
-        )
-          setError("imageError");
-        else setError("error");
-        return;
+      const result = await r.json();
+      if (!r.ok) {
+        if (result.error === "PRICE_CHANGED") {
+          move(5);
+          setQuote(null);
+        }
+        throw new Error(result.error);
       }
       setReference(result.reference);
+      setDetails(defaults);
+      setIdentity(null);
+      setPreview("");
+      setPhotos([]);
       notifyDataChanged();
-      setStep(4);
-      requestAnimationFrame(() => heading.current?.focus());
-    } catch {
-      setError("error");
+      move(7);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "error");
     } finally {
       pending.current = false;
       setBusy(false);
     }
   }
-  function change<K extends keyof Details>(name: K, value: Details[K]) {
-    setDetails((previous) => ({ ...previous, [name]: value }));
-    setFieldErrors((previous) => previous.filter((item) => item !== name));
-  }
-  const input = (
-    name: keyof Details,
+  function field(
+    key: keyof typeof defaults,
     type = "text",
     optional = false,
-    max = 240,
-  ) => (
-    <label key={name} htmlFor={`booking-${name}`}>
-      {t(name)}
-      <input
-        id={`booking-${name}`}
-        name={name}
-        type={type}
-        value={details[name]}
-        onChange={(event) => change(name, event.target.value)}
-        required={!optional}
-        maxLength={max}
-        min={type === "number" ? 1900 : undefined}
-        max={type === "number" ? new Date().getFullYear() + 1 : undefined}
-        aria-invalid={fieldErrors.includes(name) || undefined}
-      />
-    </label>
+    maxLength = 240,
+  ) {
+    return (
+      <label key={key}>
+        {t(key)}
+        <input
+          name={key}
+          type={type}
+          required={!optional}
+          value={details[key]}
+          onChange={(e) => {
+            setDetails((previous) => ({ ...previous, [key]: e.target.value }));
+            setQuote(null);
+          }}
+          maxLength={key === "personalId" ? 11 : maxLength}
+          pattern={key === "personalId" ? "[0-9]{11}" : undefined}
+          inputMode={key === "personalId" ? "numeric" : undefined}
+          min={type === "number" ? 1900 : undefined}
+          max={type === "number" ? new Date().getFullYear() + 1 : undefined}
+        />
+      </label>
+    );
+  }
+  const actions = (next: number, disabled = false) => (
+    <div className="modal-actions">
+      <button type="button" className="ghost" onClick={() => move(step - 1)}>
+        {t("back")}
+      </button>
+      <button
+        type="button"
+        className="primary"
+        disabled={disabled}
+        onClick={() => move(next)}
+      >
+        {t("next")}
+      </button>
+    </div>
   );
   return (
-    <section className="booking-flow" aria-busy={busy || loading}>
+    <section
+      className={`booking-flow ${styles.flow}`}
+      aria-busy={busy || loading}
+    >
       <ol className="booking-steps" aria-label={t("booking")}>
-        {["stepCategory", "stepDriver", "stepDetails", "stepSuccess"].map(
-          (label, index) => (
-            <li
-              key={label}
-              aria-current={step === index + 1 ? "step" : undefined}
-            >
-              <span>
-                {step > index + 1 ? (
-                  <Check size={14} aria-hidden="true" />
-                ) : (
-                  index + 1
-                )}
-              </span>
-              {t(label)}
-            </li>
-          ),
-        )}
+        {steps.map((label, index) => (
+          <li
+            key={label}
+            aria-current={step === index + 1 ? "step" : undefined}
+          >
+            <span>
+              {step > index + 1 ? <Check size={14} aria-hidden /> : index + 1}
+            </span>
+            {t(label)}
+          </li>
+        ))}
       </ol>
-      <h2 ref={heading} tabIndex={-1}>
-        {t(
-          ["stepCategory", "stepDriver", "stepDetails", "stepSuccess"][
-            step - 1
-          ],
-        )}
+      <h2 tabIndex={-1} ref={heading}>
+        {t(steps[step - 1])}
       </h2>
       {error && (
         <p role="alert" className="form-error">
           {t(error)}
         </p>
       )}
-      {step === 1 &&
-        (loading ? (
-          <p role="status">{t("loading")}</p>
-        ) : categories.length ? (
-          <>
+      {step === 1 && (
+        <>
+          {!catalog ? (
+            <p role="status">{t("loading")}</p>
+          ) : (
+            <>
+              <div className="driver-grid category-grid">
+                {catalog.services.map((s) => (
+                  <label key={s.id} className="driver-card category-choice">
+                    <input
+                      type="radio"
+                      name="serviceId"
+                      value={s.id}
+                      checked={serviceId === s.id}
+                      onChange={() => {
+                        setServiceId(s.id);
+                        setServiceDetails({});
+                        resetPreference();
+                      }}
+                    />
+                    <div className="driver-image">
+                      <Image
+                        src={s.imagePath}
+                        width={440}
+                        height={220}
+                        alt={name(s)}
+                      />
+                    </div>
+                    <div className="driver-body">
+                      <h3>{name(s)}</h3>
+                      <p>
+                        {language === "ka"
+                          ? s.descriptionKa
+                          : language === "ru"
+                            ? s.descriptionRu
+                            : s.descriptionEn}
+                      </p>
+                    </div>
+                  </label>
+                ))}
+              </div>
+              <div className="modal-actions">
+                <button
+                  className="primary"
+                  disabled={!service}
+                  onClick={() => move(2)}
+                >
+                  {t("next")}
+                </button>
+              </div>
+            </>
+          )}
+          {service?.code === "SOS" && (
+            <a className="primary" href={catalog?.phoneHref || "/contact"}>
+              {t("contactDispatcher")}: {catalog?.phone}
+            </a>
+          )}
+        </>
+      )}
+      {step === 2 && (
+        <>
+          {service?.requiresCategory && (
             <div className="driver-grid category-grid">
               {categories.map((item) => (
                 <label className="driver-card category-choice" key={item.id}>
                   <input
                     type="radio"
-                    name="vehicleCategoryId"
-                    value={item.id}
+                    name="category"
                     checked={categoryId === item.id}
                     onChange={() => {
                       setCategoryId(item.id);
-                      setDrivers([]);
-                      setDriversLoading(true);
-                      setSelectedDriver(null);
-                      setDriverId(null);
-                      setPage(1);
-                      setError("");
+                      resetPreference();
                     }}
                   />
                   <div className="driver-image">
-                    {categoryImage(item) && (
-                      <Image
-                        src={categoryImage(item)!}
-                        width={440}
-                        height={220}
-                        unoptimized
-                        alt={categoryText(item, "name", language)}
-                      />
-                    )}
+                    <Image
+                      src={
+                        categoryImage(item) ||
+                        "/images/about/vehicle-carrier.webp"
+                      }
+                      width={440}
+                      height={220}
+                      unoptimized
+                      alt={categoryText(item, "name", language)}
+                    />
                   </div>
                   <div className="driver-body">
                     <h3>{categoryText(item, "name", language)}</h3>
                     <p>{categoryText(item, "description", language)}</p>
-                    <p>
-                      <strong>{t("supportedTypes")}: </strong>
-                      {categoryText(item, "vehicleTypes", language)}
-                    </p>
                   </div>
                 </label>
               ))}
             </div>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="primary"
-                disabled={!category}
-                onClick={() => move(2)}
-              >
-                {t("next")}
-              </button>
+          )}
+          {service?.requiresVehicle && (
+            <div className="form-grid">
+              <label>
+                {t("vehicleBodyType")}
+                <ManagedSelect
+                  value={body}
+                  onChange={(e) => {
+                    setBody(e.target.value);
+                    resetPreference();
+                  }}
+                >
+                  {vehicleBodies.map((v) => (
+                    <option key={v} value={v}>
+                      {t(v)}
+                    </option>
+                  ))}
+                </ManagedSelect>
+              </label>
+              <label className="checkline">
+                <input
+                  type="checkbox"
+                  checked={starts}
+                  onChange={(e) => {
+                    setStarts(e.target.checked);
+                    if (!e.target.checked) setDrives(false);
+                    resetPreference();
+                  }}
+                />
+                {t("engineStarts")}
+              </label>
+              <label className="checkline">
+                <input
+                  type="checkbox"
+                  checked={drives}
+                  disabled={!starts}
+                  onChange={(e) => {
+                    setDrives(e.target.checked);
+                    resetPreference();
+                  }}
+                />
+                {t("vehicleDrives")}
+              </label>
             </div>
-          </>
-        ) : (
-          <p className="empty">{t("noCategories")}</p>
-        ))}
-      {step === 2 && (
+          )}
+          {!!catalog?.transporters.length && (
+            <label>
+              {t("transporterTypeId")}
+              <ManagedSelect
+                value={transporter}
+                onChange={(e) => {
+                  setTransporter(e.target.value);
+                  resetPreference();
+                }}
+              >
+                <option value="">{t("automaticAssignment")}</option>
+                {catalog.transporters.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {name(row)}
+                  </option>
+                ))}
+              </ManagedSelect>
+            </label>
+          )}
+          {actions(3, !!service?.requiresCategory && !category)}
+        </>
+      )}
+      {step === 3 && (
         <>
-          <p className="note">{t("preferenceNotice")}</p>
+          <p className="note">{t("pendingPolicy")}</p>
           <label className="choice automatic-choice">
             <input
               type="radio"
               name="preferredDriver"
-              checked={driverId === null}
+              checked={!driverId}
               onChange={() => {
                 setDriverId(null);
-                setSelectedDriver(null);
+                setDays([]);
+                setDate("");
+                setTime("");
               }}
             />
             {t("automaticAssignment")}
           </label>
-          {driversLoading ? (
-            <p role="status">{t("loading")}</p>
-          ) : drivers.length ? (
-            <div className="driver-grid">
-              {drivers.map((item) => (
-                <DriverCard
-                  key={item.id}
-                  driver={item}
-                  language={language}
-                  action={
-                    <button
-                      className={driverId === item.id ? "primary" : "ghost"}
-                      type="button"
-                      disabled={item.availability !== "AVAILABLE"}
-                      aria-pressed={driverId === item.id}
-                      onClick={() => {
-                        setDriverId(item.id);
-                        setSelectedDriver(item);
-                      }}
-                    >
-                      {t("selectDriver")}
-                      {driverId === item.id ? " ✓" : ""}
-                    </button>
-                  }
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="empty">{t("noDrivers")}</p>
-          )}
+          <div className="driver-grid">
+            {drivers.map((item) => (
+              <DriverCard
+                key={item.id}
+                driver={item}
+                language={language}
+                action={
+                  <button
+                    type="button"
+                    className={driverId === item.id ? "primary" : "ghost"}
+                    aria-pressed={driverId === item.id}
+                    onClick={() => {
+                      setDriverId(item.id);
+                      setDate("");
+                      setTime("");
+                      setDays([]);
+                    }}
+                  >
+                    {t("selectDriver")}
+                    {driverId === item.id ? " ✓" : ""}
+                  </button>
+                }
+              />
+            ))}
+          </div>
+          {!drivers.length && <p>{t("noDrivers")}</p>}
           {pages > 1 && (
             <nav className="platform-pagination">
               <button
                 className="ghost"
                 disabled={page <= 1}
-                onClick={() => {
-                  setDriversLoading(true);
-                  setPage((value) => value - 1);
-                }}
+                onClick={() => setPage(page - 1)}
               >
                 {t("previous")}
               </button>
@@ -415,149 +615,415 @@ export function BookingWizard({
               <button
                 className="ghost"
                 disabled={page >= pages}
-                onClick={() => {
-                  setDriversLoading(true);
-                  setPage((value) => value + 1);
-                }}
+                onClick={() => setPage(page + 1)}
               >
                 {t("next")}
               </button>
             </nav>
           )}
-          <div className="modal-actions">
-            <button type="button" className="ghost" onClick={() => move(1)}>
-              {t("back")}
-            </button>
-            <button
-              type="button"
-              className="primary"
-              disabled={driversLoading || Boolean(driverId && !driver)}
-              onClick={() => move(3)}
-            >
-              {t("next")}
-            </button>
-          </div>
+          {actions(4)}
         </>
       )}
-      {step === 3 && (
-        <form className="booking-details-form" onSubmit={submit}>
-          <div className="form-grid">
-            {input("customerName", "text", false, 160)}
-            {input("customerPhone", "tel", false, 30)}
-            {input("customerEmail", "email", true, 254)}
-            {input("manufacturer", "text", false, 80)}
-            {input("model", "text", false, 80)}
-            {input("productionYear", "number")}
-            <label>
-              {t("vehicleCategory")}
-              <input
-                readOnly
-                value={category ? categoryText(category, "name", language) : ""}
-              />
-            </label>
-            <label>
-              {t("vehicleCondition")}
-              <ManagedSelect
-                name="vehicleCondition"
-                value={details.vehicleCondition}
-                onChange={(event) =>
-                  change("vehicleCondition", event.target.value)
-                }
-              >
-                {vehicleConditions.map((value) => (
-                  <option key={value} value={value}>
-                    {t(value)}
-                  </option>
+      {step === 4 && (
+        <>
+          <p className="note">{t("pendingPolicy")}</p>
+          {driverId ? (
+            <>
+              <label>
+                {t("calendar")}
+                <input
+                  type="date"
+                  min={tbilisiDay()}
+                  value={calendarFrom}
+                  onChange={(e) => {
+                    setCalendarFrom(e.target.value);
+                    setDate("");
+                    setTime("");
+                    setDays([]);
+                  }}
+                />
+              </label>
+              <div className={styles.calendar}>
+                {days.map((day) => (
+                  <button
+                    type="button"
+                    key={day.date}
+                    className={`${styles.day} ${styles[day.state]}`}
+                    disabled={!day.slots.length}
+                    aria-pressed={date === day.date}
+                    onClick={() => {
+                      setDate(day.date);
+                      setTime("");
+                    }}
+                  >
+                    {new Date(day.date + "T00:00:00Z").toLocaleDateString(
+                      language,
+                      { month: "short", day: "numeric", timeZone: "UTC" },
+                    )}
+                    <small>{t(day.state)}</small>
+                  </button>
                 ))}
-              </ManagedSelect>
-            </label>
-            {input("pickup")}
-            {input("destination")}
-            {input("transportationDate", "date")}
-            {input("preferredTime", "time", true)}
-            {(["vehicleAdditionalInfo", "customerNote"] as const).map(
-              (name) => (
-                <label className="full" key={name}>
-                  {t(name)}
-                  <textarea
-                    name={name}
-                    value={details[name]}
-                    onChange={(event) => change(name, event.target.value)}
-                    maxLength={2000}
-                  />
-                </label>
-              ),
-            )}
-            <label className="full upload-label">
-              {t("photos")}
+              </div>
+              <label>
+                {t("time")}
+                <ManagedSelect
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                >
+                  <option value="">—</option>
+                  {days
+                    .find((d) => d.date === date)
+                    ?.slots.map((slot) => (
+                      <option key={slot}>{slot}</option>
+                    ))}
+                </ManagedSelect>
+              </label>
+              {!days.some((d) => d.slots.length) && <p>{t("noSlots")}</p>}
+            </>
+          ) : (
+            <div className="form-grid">
+              <label>
+                {t("transportationDate")}
+                <input
+                  type="date"
+                  min={tbilisiDay()}
+                  value={date}
+                  onChange={(e) => {
+                    setDate(e.target.value);
+                    setTime("");
+                  }}
+                />
+              </label>
+              <label>
+                {t("time")}
+                <input
+                  type="time"
+                  min={
+                    date === tbilisiDay()
+                      ? new Intl.DateTimeFormat("en-GB", {
+                          timeZone: "Asia/Tbilisi",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          hour12: false,
+                        }).format(new Date())
+                      : undefined
+                  }
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                />
+              </label>
+            </div>
+          )}
+          <Link className="ghost" href="/contact">
+            {t("contactDispatcher")}
+          </Link>
+          {actions(5, !date || !time)}
+        </>
+      )}
+      {step === 5 && (
+        <form
+          className="booking-details-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void review();
+          }}
+        >
+          <div className="form-grid">
+            {field("firstName", "text", false, 80)}
+            {field("lastName", "text", false, 80)}
+            {field("customerPhone", "tel", false, 30)}
+            {field("customerEmail", "email", true, 254)}
+            {field("personalId", "text", false, 11)}
+            <label>
+              {t("IDENTITY_FRONT")}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                multiple
-                onChange={(event) => setPhotos([...(event.target.files || [])])}
+                required={!identity}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file && file.size > 5 * 1024 * 1024) {
+                    setError("INVALID_IMAGE_SIZE");
+                    e.target.value = "";
+                    return;
+                  }
+                  setIdentity(file || null);
+                  setPreview(file ? URL.createObjectURL(file) : "");
+                }}
               />
-              <small>{t("bookingPhotoRules")}</small>
-              {photos.length > 0 && (
-                <span>{photos.map((photo) => photo.name).join(", ")}</span>
-              )}
+            </label>
+            {preview && (
+              <Image
+                src={preview}
+                unoptimized
+                alt={t("preview")}
+                width={160}
+                height={110}
+                style={{ objectFit: "contain" }}
+              />
+            )}
+            {service?.requiresVehicle && (
+              <>
+                {field("manufacturer", "text", false, 80)}
+                {field("model", "text", false, 80)}
+                {field("productionYear", "number", true)}
+              </>
+            )}
+            {field("pickup")}
+            {field(
+              "destination",
+              "text",
+              !["TRANSPORT", "TOW", "DRIVER"].includes(service?.code || ""),
+            )}
+            {service?.requiresContainer &&
+              field("containerNumber", "text", false, 40)}
+            {service?.code === "FUEL" && (
+              <>
+                <label>
+                  {t("fuelType")}
+                  <ManagedSelect
+                    name="fuelType"
+                    required
+                    value={String(serviceDetails.fuelType || "")}
+                    onChange={(e) =>
+                      setServiceDetails({
+                        ...serviceDetails,
+                        fuelType: e.target.value,
+                      })
+                    }
+                  >
+                    <option value="">—</option>
+                    {["PETROL", "DIESEL"].map((v) => (
+                      <option value={v} key={v}>
+                        {t(v)}
+                      </option>
+                    ))}
+                  </ManagedSelect>
+                </label>
+                <label>
+                  {t("fuelLitres")}
+                  <input
+                    name="fuelLitres"
+                    type="number"
+                    required
+                    min={1}
+                    max={200}
+                    value={serviceDetails.fuelLitres || ""}
+                    onChange={(e) =>
+                      setServiceDetails({
+                        ...serviceDetails,
+                        fuelLitres: Number(e.target.value),
+                      })
+                    }
+                  />
+                </label>
+              </>
+            )}
+            {service?.code === "SOS" && (
+              <>
+                <label>
+                  {t("assistanceType")}
+                  <ManagedSelect
+                    required
+                    value={String(serviceDetails.assistanceType || "")}
+                    onChange={(e) =>
+                      setServiceDetails({
+                        ...serviceDetails,
+                        assistanceType: e.target.value,
+                      })
+                    }
+                  >
+                    <option value="">—</option>
+                    {["BATTERY", "FLAT_TIRE", "OTHER"].map((v) => (
+                      <option value={v} key={v}>
+                        {t(v)}
+                      </option>
+                    ))}
+                  </ManagedSelect>
+                </label>
+                <label>
+                  {t("incidentDescription")}
+                  <textarea
+                    required
+                    minLength={5}
+                    maxLength={1000}
+                    value={serviceDetails.incidentDescription || ""}
+                    onChange={(e) =>
+                      setServiceDetails({
+                        ...serviceDetails,
+                        incidentDescription: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              </>
+            )}
+            {service && ["TOW", "DRIVER"].includes(service.code) && (
+              <label>
+                {t(
+                  service.code === "TOW"
+                    ? "recoveryNote"
+                    : "driverInstructions",
+                )}
+                <textarea
+                  maxLength={1000}
+                  value={
+                    serviceDetails[
+                      service.code === "TOW"
+                        ? "recoveryNote"
+                        : "driverInstructions"
+                    ] || ""
+                  }
+                  onChange={(e) =>
+                    setServiceDetails({
+                      [service.code === "TOW"
+                        ? "recoveryNote"
+                        : "driverInstructions"]: e.target.value,
+                    })
+                  }
+                />
+              </label>
+            )}
+            {management && (
+              <label className="full">
+                {t("internalNotes")}
+                <textarea
+                  name="internalNotes"
+                  aria-label={t("internalNotes")}
+                  maxLength={4000}
+                  value={details.internalNotes}
+                  onChange={(e) =>
+                    setDetails({ ...details, internalNotes: e.target.value })
+                  }
+                />
+              </label>
+            )}
+            <label className="full">
+              {t("customerNote")}
+              <textarea
+                name="customerNote"
+                aria-label={t("customerNote")}
+                maxLength={2000}
+                value={details.customerNote}
+                onChange={(e) =>
+                  setDetails({ ...details, customerNote: e.target.value })
+                }
+              />
+            </label>
+            <label>
+              {t("photos")}
+              <input
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const files = [...(e.target.files || [])];
+                  if (
+                    files.length > 4 ||
+                    files.some((f) => f.size > 5 * 1024 * 1024)
+                  ) {
+                    setError("imageError");
+                    e.target.value = "";
+                    return;
+                  }
+                  setPhotos(files);
+                }}
+              />
             </label>
           </div>
-          <div className="suite-record booking-summary">
-            <h3>{t("summary")}</h3>
+          <p>{t("identityPurpose")}</p>
+          {catalog?.privacy ? (
             <p>
-              {t("vehicleCategory")}:{" "}
-              {category ? categoryText(category, "name", language) : "—"}
+              {catalog.privacy.notice} · {catalog.privacy.retentionDays}{" "}
+              {t("days")}
             </p>
-            <p>
-              {t("preferredDriver")}:{" "}
-              {driver?.publicDisplayName || t("automaticAssignment")}
-            </p>
-            <p>
-              {t("vehicle")}: {details.productionYear} {details.manufacturer}{" "}
-              {details.model}
-            </p>
-            <p>
-              {t("pickup")}: {details.pickup || "—"}
-            </p>
-            <p>
-              {t("destination")}: {details.destination || "—"}
-            </p>
-            <p>
-              {t("transportationDate")}: {details.transportationDate || "—"}{" "}
-              {details.preferredTime}
-            </p>
-            <p>{t("preferenceNotice")}</p>
-          </div>
-          {fieldErrors.length > 0 && (
-            <ul className="form-error">
-              {fieldErrors.map((name) => (
-                <li key={name}>{t(name)}</li>
-              ))}
-            </ul>
+          ) : (
+            <p role="alert">{t("RETENTION_NOT_CONFIGURED")}</p>
           )}
+          <label className="checkline">
+            <input
+              type="checkbox"
+              checked={privacy}
+              required
+              onChange={(e) => setPrivacy(e.target.checked)}
+            />
+            {t("privacyAccepted")}
+          </label>
           <div className="modal-actions">
-            <button
-              className="ghost"
-              type="button"
-              disabled={busy}
-              onClick={() => move(2)}
-            >
+            <button type="button" className="ghost" onClick={() => move(4)}>
               {t("back")}
             </button>
-            <button className="primary" type="submit" disabled={busy}>
-              {busy ? t("loading") : t("submit")}
+            <button
+              className="primary"
+              disabled={loading || !identity || !catalog?.privacy}
+            >
+              {t("summary")}
             </button>
           </div>
         </form>
       )}
-      {step === 4 && (
+      {step === 6 && (
+        <div className="suite-record booking-summary">
+          <h3>{t("summary")}</h3>
+          <p>
+            {service && name(service)} · {category && name(category)} ·{" "}
+            {t(body)}
+          </p>
+          <p>{driver?.publicDisplayName || t("automaticAssignment")}</p>
+          <p>
+            {details.firstName} {details.lastName} · {details.customerPhone}
+          </p>
+          <p>
+            {details.manufacturer} {details.model} {details.productionYear}
+          </p>
+          <p>
+            {details.pickup} → {details.destination}
+          </p>
+          <p>
+            {date} {time} · Asia/Tbilisi · {service?.durationMinutes}{" "}
+            {t("minutes")}
+          </p>
+          <p>
+            <strong>
+              {quote?.amount
+                ? `${quote.amount} ${quote.currency}`
+                : t("priceAssistance")}
+            </strong>
+          </p>
+          {Object.entries(serviceDetails).map(([key, value]) => (
+            <p key={key}>
+              {t(key)}:{" "}
+              {["fuelType", "assistanceType"].includes(key)
+                ? t(String(value))
+                : value}
+            </p>
+          ))}
+          <p>{t("pendingPolicy")}</p>
+          <div className="modal-actions">
+            <button className="ghost" disabled={busy} onClick={() => move(5)}>
+              {t("back")}
+            </button>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => void submit()}
+            >
+              {busy ? t("loading") : t("submit")}
+            </button>
+          </div>
+        </div>
+      )}
+      {step === 7 && (
         <div role="status" className="suite-record">
           <h3>
             {t("reference")}: <strong>{reference}</strong>
           </h3>
           <p>{t("requestNotConfirmed")}</p>
-          <Link className="ghost" href="/">
-            {t("home")}
+          <Link
+            className="ghost"
+            href={management ? "/management/bookings" : "/"}
+          >
+            {t(management ? "bookings" : "home")}
           </Link>
         </div>
       )}

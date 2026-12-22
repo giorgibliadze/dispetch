@@ -1,3 +1,4 @@
+import { reportFilters } from "../management/report-filters";
 import { financeTotals } from "./money";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -7,10 +8,79 @@ import { ensure } from "./errors";
 import { z } from "zod";
 function period(input: unknown) {
   const data = schema.periodFilters.parse(input);
+  if (data.preset) {
+    const range = reportFilters(data);
+    data.from = range.from;
+    data.to = range.to;
+  }
+  if (data.month && !data.year) data.year = new Date().getUTCFullYear();
+  if (data.year && !data.from)
+    data.from = new Date(Date.UTC(data.year, (data.month ?? 1) - 1, 1))
+      .toISOString()
+      .slice(0, 10);
+  if (data.year && !data.to)
+    data.to = new Date(Date.UTC(data.year, data.month ?? 12, 0))
+      .toISOString()
+      .slice(0, 10);
   ensure(!data.from || !data.to || data.from <= data.to, 400, "INVALID_DATE");
   return {
     data,
     where: {
+      currency: "GEL",
+      AND: [
+        {
+          OR: [
+            { bookingId: null },
+            { booking: { status: "COMPLETED" as const } },
+            {
+              type: {
+                in: [
+                  "TRANSPORT_EXPENSE" as const,
+                  "ADDITIONAL_EXPENSE" as const,
+                ],
+              },
+            },
+          ],
+        },
+        ...(data.driverId
+          ? [
+              {
+                OR: [
+                  { driverId: data.driverId },
+                  { booking: { assignedDriverId: data.driverId } },
+                ],
+              },
+            ]
+          : []),
+      ],
+      ...(data.serviceId || data.categoryId
+        ? {
+            booking: {
+              serviceId: data.serviceId,
+              vehicleCategoryId: data.categoryId,
+            },
+          }
+        : {}),
+      ...(data.q
+        ? {
+            OR: [
+              { note: { contains: data.q, mode: "insensitive" as const } },
+              {
+                booking: {
+                  reference: { contains: data.q, mode: "insensitive" as const },
+                },
+              },
+              {
+                booking: {
+                  customerName: {
+                    contains: data.q,
+                    mode: "insensitive" as const,
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
       occurredAt:
         data.from || data.to
           ? {
@@ -21,36 +91,67 @@ function period(input: unknown) {
     },
   };
 }
+export function financialWhere(input: unknown) {
+  return period(input).where;
+}
 export async function financialData(input: unknown = {}) {
   await requireOwner();
-  const { where } = period(input);
-  const rows = await db.financialTransaction.findMany({
-    where,
-    select: {
-      id: true,
-      bookingId: true,
-      booking: { select: { reference: true } },
-      driverId: true,
-      driver: {
-        select: {
-          legacyName: true,
-          user: { select: { firstName: true, lastName: true } },
+  const { where, data } = period(input);
+  const [rows, total, groups] = await db.$transaction([
+    db.financialTransaction.findMany({
+      where,
+      select: {
+        id: true,
+        bookingId: true,
+        booking: { select: { reference: true } },
+        driverId: true,
+        driver: {
+          select: {
+            legacyName: true,
+            user: { select: { firstName: true, lastName: true } },
+          },
         },
+        type: true,
+        paymentStatus: true,
+        amount: true,
+        currency: true,
+        occurredAt: true,
+        note: true,
+        createdAt: true,
+        updatedAt: true,
       },
-      type: true,
-      paymentStatus: true,
-      amount: true,
-      currency: true,
-      occurredAt: true,
-      note: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-    orderBy: { occurredAt: "desc" },
-  });
+      orderBy: [
+        data.sort === "oldest"
+          ? { occurredAt: "asc" }
+          : data.sort === "priceAsc"
+            ? { amount: "asc" }
+            : data.sort === "priceDesc"
+              ? { amount: "desc" }
+              : { occurredAt: "desc" },
+        { id: "asc" },
+      ],
+      take: 25,
+      skip: (data.ledgerPage - 1) * 25,
+    }),
+    db.financialTransaction.count({ where }),
+    db.financialTransaction.groupBy({
+      by: ["type", "paymentStatus"],
+      where,
+      _sum: { amount: true },
+    }),
+  ]);
   return {
+    total,
+    page: data.ledgerPage,
+    pages: Math.max(1, Math.ceil(total / 25)),
     items: rows.map((row) => ({ ...row, amount: row.amount.toFixed(2) })),
-    totals: financeTotals(rows),
+    totals: financeTotals(
+      groups.map((g) => ({
+        type: g.type,
+        paymentStatus: g.paymentStatus,
+        amount: g._sum.amount ?? new Prisma.Decimal(0),
+      })),
+    ),
   };
 }
 export async function createFinancialTransaction(input: unknown) {
@@ -107,9 +208,23 @@ export async function markPayment(id: string, input: unknown) {
   return db.$transaction(async (tx) => {
     const old = await tx.financialTransaction.findUnique({
       where: { id },
-      select: { paymentStatus: true },
+      select: {
+        paymentStatus: true,
+        type: true,
+        ledgerKey: true,
+        booking: { select: { status: true } },
+      },
     });
     ensure(old, 404, "NOT_FOUND");
+    ensure(
+      !(
+        old.ledgerKey &&
+        old.type === "REVENUE" &&
+        old.booking?.status === "COMPLETED"
+      ) || data.paymentStatus === "PAID",
+      409,
+      "COMPLETED_CUSTOMER_PAID",
+    );
     await tx.financialTransaction.update({
       where: { id },
       data: { paymentStatus: data.paymentStatus },
@@ -141,6 +256,8 @@ export async function analyticsData(input: unknown = {}) {
     }),
     db.booking.findMany({
       where: {
+        assignedDriverId: data.driverId,
+        serviceId: data.serviceId,
         transportationDate:
           data.from || data.to
             ? {
@@ -155,7 +272,8 @@ export async function analyticsData(input: unknown = {}) {
       by: ["assignedDriverId"],
       where: {
         status: "COMPLETED",
-        assignedDriverId: { not: null },
+        assignedDriverId: data.driverId || { not: null },
+        serviceId: data.serviceId,
         transportationDate:
           data.from || data.to
             ? {

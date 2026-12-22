@@ -3,6 +3,7 @@ import { Panel } from "@/components/platform/server-ui";
 import { translator, type Locale } from "@/lib/platform-i18n";
 import { categoryText, type PublicCategory } from "@/lib/public-types";
 type Request = {
+  serviceDetails?: unknown;
   vehicleCategory?: PublicCategory | null;
   manufacturer?: string;
   model?: string;
@@ -26,11 +27,43 @@ export function RequestInformation({
   language: Locale;
   management?: boolean;
 }) {
-  if (!booking.vehicleCategory && !booking.photos?.length) return null;
+  const serviceFields =
+    booking.serviceDetails &&
+    typeof booking.serviceDetails === "object" &&
+    !Array.isArray(booking.serviceDetails)
+      ? Object.entries(booking.serviceDetails).filter(
+          ([key, value]) =>
+            [
+              "fuelType",
+              "fuelLitres",
+              "assistanceType",
+              "incidentDescription",
+              "recoveryNote",
+              "driverInstructions",
+            ].includes(key) &&
+            (typeof value === "string" || typeof value === "number"),
+        )
+      : [];
+  if (
+    !booking.vehicleCategory &&
+    !booking.photos?.length &&
+    !serviceFields.length
+  )
+    return null;
   const t = translator(language);
   return (
     <Panel title={t("stepDetails")}>
       <dl className="platform-details">
+        {serviceFields.map(([key, value]) => (
+          <div key={key}>
+            <dt>{t(key)}</dt>
+            <dd>
+              {["fuelType", "assistanceType"].includes(key)
+                ? t(String(value))
+                : String(value)}
+            </dd>
+          </div>
+        ))}
         {booking.vehicleCategory && (
           <div>
             <dt>{t("vehicleCategory")}</dt>

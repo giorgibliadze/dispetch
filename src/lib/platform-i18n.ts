@@ -1,3 +1,5 @@
+import { managementTranslation } from "./management-copy";
+import { businessTranslation } from "./business-copy";
 import { publicTranslation } from "./public-copy";
 export type Locale = "ka" | "en" | "ru";
 const messages = {
@@ -382,5 +384,7 @@ export function translator(locale: Locale) {
   return (key: string): string =>
     key in messages
       ? messages[key as keyof typeof messages][index]
-      : publicTranslation(locale, key);
+      : (managementTranslation(key, locale) ??
+        businessTranslation(key, locale) ??
+        publicTranslation(locale, key));
 }

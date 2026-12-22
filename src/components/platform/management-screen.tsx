@@ -1,3 +1,25 @@
+import { BookingSearch } from "../management/booking-list-tools";
+import { BookingPagination } from "../management/booking-pagination";
+import Image from "next/image";
+import { db } from "@/lib/db";
+import { QueryControls } from "../management/query-controls";
+import { EmployeeManagement } from "../management/employees";
+import "../management/management.css";
+import { ManagementReport } from "../management/reports";
+import { EditDialog } from "../management/edit-dialog";
+import { RecordCount, ViewActions, queryHref } from "../management/table-tools";
+import { ManagementBookingForm } from "../management/booking-form";
+import { publicServices } from "@/server/business/catalog";
+import { publicCategories } from "@/server/public-platform/catalog";
+import { Services } from "@/components/business/services";
+import { Pricing } from "@/components/business/pricing";
+import { Customers } from "@/components/business/customers";
+import { Exports } from "@/components/business/exports";
+import { Capabilities } from "@/components/business/capabilities";
+import { Schedule } from "@/components/business/schedule";
+import { AccountForm } from "@/components/business/accounts";
+import { Documents } from "@/components/business/documents";
+import { BusinessSettings } from "@/components/business/settings";
 import {
   CategoryManagement,
   ContactManagement,
@@ -12,24 +34,17 @@ import { requirePage, hasPermission } from "@/server/platform/access";
 import {
   listBookings,
   bookingDetails,
-  bookingDriverOptions,
+  bookingStatusCounts,
 } from "@/server/platform/bookings";
 import {
   listDrivers,
   driverDetails,
   availableDrivers,
 } from "@/server/platform/drivers";
-import {
-  financialData,
-  analyticsData,
-  financeReferences,
-} from "@/server/platform/finance";
-import { operationalDashboard } from "@/server/platform/dashboard";
-import { listEmployees, auditTrail } from "@/server/platform/employees";
-import { permissions } from "@/schemas/platform";
+import { financialData, financeReferences } from "@/server/platform/finance";
+import { auditTrail } from "@/server/platform/employees";
 import { locale } from "@/server/platform/locale";
 import { translator } from "@/lib/platform-i18n";
-import { Charts } from "./charts";
 import { Shell } from "./shell";
 import { Settings } from "./settings";
 import {
@@ -37,9 +52,7 @@ import {
   Panel,
   Badge,
   Empty,
-  Filters,
   Pager,
-  Metrics,
   BookingTable,
   BookingInfo,
   fields,
@@ -54,9 +67,17 @@ export async function ManagementScreen(
   path: string[],
   params: Record<string, string | undefined>,
 ) {
+  params = Object.fromEntries(
+    Object.entries(params).filter(
+      ([, value]) => typeof value === "string" && value !== "",
+    ),
+  );
   const [rawSection, id] = path;
   const section = rawSection === "users" ? "employees" : rawSection;
   const ownerOnly = [
+    "services",
+    "prices",
+    "customers",
     "finance",
     "analytics",
     "employees",
@@ -82,6 +103,9 @@ export async function ManagementScreen(
     t = translator(language);
   if (
     ![
+      "services",
+      "prices",
+      "customers",
       "dashboard",
       "bookings",
       "drivers",
@@ -94,69 +118,44 @@ export async function ManagementScreen(
       "contact-messages",
     ].includes(section) ||
     path.length > 2 ||
-    (id && !["bookings", "drivers"].includes(section))
+    (id && !["bookings", "drivers", "customers"].includes(section))
   )
     notFound();
   let content;
-  if (section === "vehicle-categories")
-    content = <CategoryManagement language={language} />;
+  if (section === "services")
+    content = <Services language={language} params={params} />;
+  else if (section === "prices")
+    content = <Pricing language={language} params={params} />;
+  else if (section === "customers")
+    content = <Customers language={language} id={id} params={params} />;
+  else if (section === "vehicle-categories")
+    content = <CategoryManagement language={language} params={params} />;
   else if (section === "contact-messages")
     content = (
       <ContactManagement actor={user} language={language} params={params} />
     );
-  else if (section === "settings") content = <Settings language={language} />;
-  else if (section === "dashboard") {
-    const data = await operationalDashboard(),
-      financial = user.role === "OWNER" ? await analyticsData({}) : null;
+  else if (section === "settings")
     content = (
       <>
-        {data.bookings && (
-          <Metrics
-            values={{
-              bookings: data.bookings.total,
-              IN_PROGRESS: data.bookings.IN_PROGRESS,
-              COMPLETED: data.bookings.COMPLETED,
-              CANCELLED: data.bookings.CANCELLED,
-            }}
-            language={language}
-          />
-        )}
-        {data.drivers && (
-          <Metrics
-            values={{
-              drivers: data.drivers.total,
-              APPROVED: data.drivers.APPROVED,
-              PENDING: data.drivers.PENDING,
-            }}
-            language={language}
-          />
-        )}
-        {financial && (
-          <>
-            <Metrics values={financial.totals} language={language} money />
-            <Charts data={financial} language={language} />
-          </>
-        )}
-        {user.role === "OWNER" && (
-          <Panel title={t("finance")}>
-            <Link className="ghost" href="/management/finance">
-              {t("finance")}
-            </Link>
-            <Link className="ghost" href="/management/analytics">
-              {t("analytics")}
-            </Link>
-          </Panel>
-        )}
+        <Settings language={language} />
+        {user.role === "OWNER" && <BusinessSettings language={language} />}
       </>
+    );
+  else if (section === "dashboard") {
+    content = (
+      <ManagementReport
+        language={language}
+        params={params}
+        canCreate={hasPermission(user, "BOOKING_WRITE")}
+      />
     );
   } else if (section === "bookings" && id === "new")
     content = (
       <Panel title={t("new")}>
-        <ApiForm
-          endpoint="/api/management/bookings"
+        <ManagementBookingForm
           language={language}
-          fields={fields([...bookingFields, "internalNotes"])}
-          redirectTo="/management/bookings"
+          catalog={await publicServices()}
+          categories={await publicCategories()}
         />
       </Panel>
     );
@@ -167,6 +166,22 @@ export async function ManagementScreen(
       : [];
     content = (
       <>
+        {user.role === "OWNER" && booking.priceSnapshot === null && (
+          <Pricing language={language} booking={booking} />
+        )}
+        {user.role === "OWNER" && booking.status === "COMPLETED" && (
+          <Panel title={t("invoice")}>
+            <ApiForm
+              endpoint={`/api/management/bookings/${id}/invoice`}
+              method="DELETE"
+              language={language}
+              confirmation
+              hidden={{ confirmed: true }}
+              fields={fields(["reason"])}
+              label="voidInvoice"
+            />
+          </Panel>
+        )}
         <Panel title={booking.reference}>
           <Badge value={booking.status} language={language} />
           <Badge
@@ -221,6 +236,39 @@ export async function ManagementScreen(
               />
             </Panel>
           )}
+        {hasPermission(user, "BOOKING_WRITE") &&
+          booking.status === "IN_PROGRESS" && (
+            <Panel title={t("calendar")}>
+              <ApiForm
+                endpoint={`/api/management/bookings/${id}/time`}
+                method="PATCH"
+                language={language}
+                confirmation
+                hidden={{ version: booking.version, confirmed: true }}
+                fields={[
+                  {
+                    name: "date",
+                    type: "date",
+                    value: booking.transportationDate
+                      .toISOString()
+                      .slice(0, 10),
+                  },
+                  {
+                    name: "time",
+                    type: "time",
+                    value: booking.preferredTime || "",
+                  },
+                  {
+                    name: "durationMinutes",
+                    type: "number",
+                    value: booking.durationMinutes ?? 60,
+                    min: 5,
+                    max: 1440,
+                  },
+                ]}
+              />
+            </Panel>
+          )}
         {hasPermission(user, "BOOKING_STATUS") && (
           <Panel title={t("status")}>
             <ApiForm
@@ -239,7 +287,7 @@ export async function ManagementScreen(
             />
           </Panel>
         )}
-        {hasPermission(user, "BOOKING_WRITE") && (
+        {user.role === "OWNER" && (
           <Panel title={t("archive")}>
             <ApiForm
               endpoint={`/api/management/bookings/${id}/archive`}
@@ -291,26 +339,76 @@ export async function ManagementScreen(
       </>
     );
   } else if (section === "bookings") {
-    const rows = await listBookings(params),
-      driverOptions = await bookingDriverOptions();
+    const [rows, counts] = await Promise.all([
+      listBookings(params),
+      bookingStatusCounts(params),
+    ]);
+    const hiddenScope = Object.keys(params).some(
+      (k) => !["q", "sort", "status", "page"].includes(k),
+    );
     content = (
       <Panel title={t("bookings")}>
-        {hasPermission(user, "BOOKING_WRITE") && (
-          <Link className="primary" href="/management/bookings/new">
-            {t("new")}
-          </Link>
+        <div className="booking-list-toolbar">
+          <BookingSearch
+            key={JSON.stringify(params)}
+            language={language}
+            params={params}
+          />
+          {user.role === "OWNER" && (
+            <Exports dataset="bookings" language={language} />
+          )}{" "}
+          {hasPermission(user, "BOOKING_WRITE") && (
+            <Link className="primary" href="/management/bookings/new">
+              {t("new")}
+            </Link>
+          )}
+        </div>
+        {hiddenScope && (
+          <p className="booking-scope-note">
+            {t("bookingScope")}{" "}
+            <Link
+              href={queryHref("/management/bookings", {
+                q: params.q,
+                status: params.status,
+                sort: params.sort,
+              })}
+            >
+              {t("clearFilters")}
+            </Link>
+          </p>
         )}
-        <Filters language={language} params={params} drivers={driverOptions} />
+        <div className="mg-tabs" aria-label={t("status")}>
+          {["", ...statuses].map((status) => (
+            <Link
+              key={status}
+              prefetch={false}
+              aria-current={
+                (params.status || "") === status ? "page" : undefined
+              }
+              href={queryHref("/management/bookings", params, {
+                status,
+                page: undefined,
+              })}
+            >
+              {t(status || "all")} ·{" "}
+              {status
+                ? counts[status] || 0
+                : Object.values(counts).reduce((a, b) => a + b, 0)}
+            </Link>
+          ))}
+        </div>
         <BookingTable
           items={rows.items}
           language={language}
           area="management"
+          owner={user.role === "OWNER"}
         />
-        <Pager
-          language={language}
+        <BookingPagination
           page={rows.page}
           pages={rows.pages}
+          total={rows.total}
           params={params}
+          language={language}
         />
       </Panel>
     );
@@ -339,6 +437,36 @@ export async function ManagementScreen(
             />
           )}
         </Panel>
+        {driver.user && user.role === "OWNER" && (
+          <Panel title={t("accountStatus")}>
+            <ApiForm
+              language={language}
+              endpoint={`/api/management/drivers/${id}/account`}
+              method="PATCH"
+              confirmation
+              hidden={{ confirmed: true }}
+              fields={[
+                { name: "email", type: "email", value: driver.user.email },
+                { name: "phone", type: "tel", value: driver.user.phone },
+                {
+                  name: "isActive",
+                  type: "checkbox",
+                  optional: true,
+                  value: driver.user.isActive,
+                },
+              ]}
+            />
+            <EditDialog title={t("password")} language={language}>
+              <ApiForm
+                language={language}
+                endpoint={`/api/management/drivers/${id}/password`}
+                confirmation
+                hidden={{ confirmed: true }}
+                fields={fields(["password", "passwordConfirmation"])}
+              />
+            </EditDialog>
+          </Panel>
+        )}
         {driver.user && hasPermission(user, "DRIVER_REVIEW") && (
           <Panel title={t("approval")}>
             <ApiForm
@@ -358,6 +486,38 @@ export async function ManagementScreen(
             />
           </Panel>
         )}
+        {user.role === "OWNER" && (
+          <Panel title={t("schedule")}>
+            <Schedule driverId={id} language={language} />
+          </Panel>
+        )}
+        {user.role === "OWNER" && (
+          <Panel title={t("archive")}>
+            <ApiForm
+              endpoint={`/api/management/drivers/${id}/archive`}
+              method="PATCH"
+              language={language}
+              confirmation
+              hidden={{ confirmed: true, archived: true }}
+              fields={[]}
+              label="archive"
+            />
+          </Panel>
+        )}
+        {hasPermission(user, "DRIVER_REVIEW") && (
+          <Panel title={t("documents")}>
+            <Documents
+              scope="DRIVER"
+              targetId={id}
+              language={language}
+              canUpload={user.role === "OWNER"}
+              canReview
+            />
+          </Panel>
+        )}
+        {user.role === "OWNER" && (
+          <Capabilities driverId={id} language={language} />
+        )}
         {driver.user && (
           <PublicProfileReview id={id} actor={user} language={language} />
         )}
@@ -366,15 +526,89 @@ export async function ManagementScreen(
             items={driver.bookings}
             language={language}
             area="management"
+            owner={user.role === "OWNER"}
           />
         </Panel>
       </>
     );
   } else if (section === "drivers") {
-    const rows = await listDrivers(params);
+    const rows = await listDrivers(params),
+      [categories, transporters, services] = await Promise.all([
+        db.vehicleCategory.findMany({
+          where: { isActive: true },
+          select: { id: true, nameKa: true, nameEn: true, nameRu: true },
+        }),
+        db.transporterType.findMany({
+          where: { isActive: true },
+          select: { id: true, nameKa: true, nameEn: true, nameRu: true },
+        }),
+        db.service.findMany({
+          where: { isActive: true },
+          select: { id: true, nameKa: true, nameEn: true, nameRu: true },
+        }),
+      ]),
+      options = (rs: typeof categories) =>
+        rs.map((r) => ({
+          value: r.id,
+          label:
+            language === "ka"
+              ? r.nameKa
+              : language === "ru"
+                ? r.nameRu
+                : r.nameEn,
+        }));
     content = (
       <Panel title={t("drivers")}>
-        <Filters language={language} kind="drivers" params={params} />
+        {user.role === "OWNER" && (
+          <Exports dataset="drivers" language={language} params={params} />
+        )}
+        {user.role === "OWNER" && (
+          <EditDialog title={t("addDriver")} language={language} create>
+            <AccountForm
+              language={language}
+              role="DRIVER"
+              categories={options(categories)}
+              services={options(services)}
+              transporters={options(transporters)}
+            />
+          </EditDialog>
+        )}
+        <RecordCount total={rows.total} language={language} />
+        <QueryControls
+          params={params}
+          language={language}
+          dates
+          base="/management/drivers"
+          selects={[
+            {
+              name: "status",
+              label: "approval",
+              options: choices(approvals, language),
+            },
+            {
+              name: "isActive",
+              label: "accountStatus",
+              options: [
+                { value: "true", label: t("active") },
+                { value: "false", label: t("inactive") },
+              ],
+            },
+            {
+              name: "availability",
+              options: choices(["AVAILABLE", "BUSY", "UNAVAILABLE"], language),
+            },
+            {
+              name: "categoryId",
+              label: "vehicleCategories",
+              options: options(categories),
+            },
+            { name: "transporterTypeId", options: options(transporters) },
+            {
+              name: "workingStatus",
+              options: choices(["working", "rest"], language),
+            },
+          ]}
+        />
         {rows.items.length ? (
           <div className="platform-table-wrap">
             <table>
@@ -383,9 +617,14 @@ export async function ManagementScreen(
                   {[
                     "profile",
                     "phone",
-                    "vehicleDescription",
-                    "licensePlate",
+                    "transporterTypeId",
+                    "vehicleCategories",
                     "approval",
+                    "accountStatus",
+                    "availability",
+                    "IN_PROGRESS",
+                    "COMPLETED",
+                    "actions",
                   ].map((key) => (
                     <th key={key}>{t(key)}</th>
                   ))}
@@ -395,20 +634,75 @@ export async function ManagementScreen(
                 {rows.items.map((driver) => (
                   <tr key={driver.id}>
                     <td>
-                      <Link href={`/management/drivers/${driver.id}`}>
-                        {driver.user
-                          ? `${driver.user.firstName} ${driver.user.lastName}`
-                          : cleanLegacyName(driver.legacyName)}
-                      </Link>
-                      <small>{driver.user?.email}</small>
+                      <div className="mg-person">
+                        {driver.photos[0] && (
+                          <Image
+                            className="mg-avatar"
+                            src={`/api/media/${driver.photos[0].imageId}`}
+                            width={34}
+                            height={34}
+                            alt=""
+                            unoptimized
+                          />
+                        )}
+                        <div>
+                          <Link href={`/management/drivers/${driver.id}`}>
+                            {driver.user
+                              ? `${driver.user.firstName} ${driver.user.lastName}`
+                              : cleanLegacyName(driver.legacyName)}
+                          </Link>
+                          <small>{driver.user?.email}</small>
+                        </div>
+                      </div>
                     </td>
                     <td>{driver.user?.phone || "—"}</td>
-                    <td>{driver.vehicleDescription}</td>
-                    <td>{driver.licensePlate}</td>
+                    <td>
+                      {driver.capabilities
+                        .map((r) =>
+                          r.transporterType
+                            ? language === "ka"
+                              ? r.transporterType.nameKa
+                              : language === "ru"
+                                ? r.transporterType.nameRu
+                                : r.transporterType.nameEn
+                            : "",
+                        )
+                        .filter(Boolean)
+                        .join(", ") || "—"}
+                      <small>
+                        {driver.vehicleDescription} · {driver.licensePlate}
+                      </small>
+                    </td>
+                    <td>
+                      {driver.categories
+                        .map((r) =>
+                          language === "ka"
+                            ? r.category.nameKa
+                            : language === "ru"
+                              ? r.category.nameRu
+                              : r.category.nameEn,
+                        )
+                        .join(", ") || "—"}
+                    </td>
                     <td>
                       <Badge
                         value={driver.approvalStatus}
                         language={language}
+                      />
+                    </td>
+                    <td>
+                      <span className="tag">
+                        {t(driver.user?.isActive ? "active" : "inactive")}
+                      </span>
+                    </td>
+                    <td>{t(driver.availability)}</td>
+                    <td className="numeric">{driver._count.bookings}</td>
+                    <td className="numeric">{driver.completedCount}</td>
+                    <td>
+                      <ViewActions
+                        href={"/management/drivers/" + driver.id}
+                        language={language}
+                        edit={user.role === "OWNER"}
                       />
                     </td>
                   </tr>
@@ -432,62 +726,65 @@ export async function ManagementScreen(
     const { bookings, drivers } = await financeReferences();
     content = (
       <>
-        <Filters language={language} kind="finance" params={params} />
-        <Metrics values={data.totals} language={language} money />
+        <ManagementReport language={language} params={params} mode="finance" />
         <Panel title={t("addTransaction")}>
-          <ApiForm
-            endpoint="/api/management/finance"
-            language={language}
-            confirmation
-            hidden={{ confirmed: true }}
-            fields={[
-              {
-                name: "bookingId",
-                label: "booking",
-                optional: true,
-                options: [
-                  { value: "", label: "—" },
-                  ...bookings.map((row) => ({
-                    value: row.id,
-                    label: row.reference,
-                  })),
-                ],
-              },
-              {
-                name: "driverId",
-                label: "drivers",
-                optional: true,
-                options: [
-                  { value: "", label: "—" },
-                  ...drivers.map((driver) => ({
-                    value: driver.id,
-                    label: driver.user
-                      ? `${driver.user.firstName} ${driver.user.lastName}`
-                      : cleanLegacyName(driver.legacyName),
-                  })),
-                ],
-              },
-              {
-                name: "type",
-                options: choices(
-                  [
-                    "REVENUE",
-                    "DRIVER_PAYMENT",
-                    "TRANSPORT_EXPENSE",
-                    "ADDITIONAL_EXPENSE",
+          <EditDialog title={t("addTransaction")} create language={language}>
+            <ApiForm
+              endpoint="/api/management/finance"
+              language={language}
+              confirmation
+              hidden={{ confirmed: true }}
+              fields={[
+                {
+                  name: "bookingId",
+                  label: "booking",
+                  optional: true,
+                  options: [
+                    { value: "", label: "—" },
+                    ...bookings.map((row) => ({
+                      value: row.id,
+                      label: row.reference,
+                    })),
                   ],
-                  language,
-                ),
-              },
-              {
-                name: "paymentStatus",
-                options: choices(["UNPAID", "PAID"], language),
-              },
-              ...fields(["amount", "occurredAt", "note"]),
-            ]}
-          />
+                },
+                {
+                  name: "driverId",
+                  label: "drivers",
+                  optional: true,
+                  options: [
+                    { value: "", label: "—" },
+                    ...drivers.map((driver) => ({
+                      value: driver.id,
+                      label: driver.user
+                        ? `${driver.user.firstName} ${driver.user.lastName}`
+                        : cleanLegacyName(driver.legacyName),
+                    })),
+                  ],
+                },
+                {
+                  name: "type",
+                  options: choices(
+                    [
+                      "REVENUE",
+                      "DRIVER_PAYMENT",
+                      "TRANSPORT_EXPENSE",
+                      "ADDITIONAL_EXPENSE",
+                    ],
+                    language,
+                  ),
+                },
+                {
+                  name: "paymentStatus",
+                  options: choices(["UNPAID", "PAID"], language),
+                },
+                ...fields(["amount", "occurredAt", "note"]),
+              ]}
+            />
+          </EditDialog>
         </Panel>
-        <Panel title={t("finance")}>
+        <Panel title={t("financialHistory")}>
+          <RecordCount total={data.total} language={language} />
+          <Exports dataset="finance" language={language} params={params} />
           {data.items.length ? (
             <div className="platform-table-wrap">
               <table>
@@ -522,20 +819,23 @@ export async function ManagementScreen(
                         {row.amount} {row.currency}
                       </td>
                       <td>
-                        <ApiForm
-                          endpoint={`/api/management/finance/${row.id}`}
-                          method="PATCH"
-                          language={language}
-                          confirmation
-                          hidden={{ confirmed: true }}
-                          fields={[
-                            {
-                              name: "paymentStatus",
-                              value: row.paymentStatus,
-                              options: choices(["UNPAID", "PAID"], language),
-                            },
-                          ]}
-                        />
+                        <span className="tag">{t(row.paymentStatus)}</span>
+                        <EditDialog title={t("edit")} language={language}>
+                          <ApiForm
+                            endpoint={`/api/management/finance/${row.id}`}
+                            method="PATCH"
+                            language={language}
+                            confirmation
+                            hidden={{ confirmed: true }}
+                            fields={[
+                              {
+                                name: "paymentStatus",
+                                value: row.paymentStatus,
+                                options: choices(["UNPAID", "PAID"], language),
+                              },
+                            ]}
+                          />
+                        </EditDialog>
                       </td>
                       <td>{row.note}</td>
                     </tr>
@@ -546,153 +846,41 @@ export async function ManagementScreen(
           ) : (
             <Empty language={language} />
           )}
+          <nav
+            className="platform-pagination"
+            aria-label={t("financialHistory")}
+          >
+            {data.page > 1 && (
+              <Link
+                href={queryHref("/management/finance", params, {
+                  ledgerPage: String(data.page - 1),
+                })}
+              >
+                {t("previous")}
+              </Link>
+            )}
+            <span>
+              {data.page} / {data.pages}
+            </span>
+            {data.page < data.pages && (
+              <Link
+                href={queryHref("/management/finance", params, {
+                  ledgerPage: String(data.page + 1),
+                })}
+              >
+                {t("next")}
+              </Link>
+            )}
+          </nav>
         </Panel>
       </>
     );
   } else if (section === "analytics") {
-    const data = await analyticsData(params);
-    const maximum = Math.max(
-      1,
-      ...data.periods.map((row) => Number(row.revenue) + Number(row.expenses)),
-    );
     content = (
-      <>
-        <Filters language={language} kind="finance" params={params} />
-        <Metrics values={data.totals} language={language} money />
-        <Metrics values={data.statuses} language={language} />
-        <Charts data={data} language={language} />
-        <Panel title={t("analytics")}>
-          <div className="platform-chart">
-            {data.periods.map((row) => (
-              <div className="platform-chart-row" key={row.label}>
-                <span>{row.label}</span>
-                <div>
-                  <div
-                    className="chart-revenue"
-                    style={{
-                      width: `${(Number(row.revenue) / maximum) * 100}%`,
-                    }}
-                    aria-label={`${t("revenue")}: ${row.revenue}`}
-                  />
-                  <div
-                    className="chart-expenses"
-                    style={{
-                      width: `${(Number(row.expenses) / maximum) * 100}%`,
-                    }}
-                    aria-label={`${t("expenses")}: ${row.expenses}`}
-                  />
-                </div>
-                <span>
-                  {row.revenue} / {row.expenses} GEL
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="platform-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  {["period", "revenue", "expenses", "profit", "bookings"].map(
-                    (key) => (
-                      <th key={key}>{t(key)}</th>
-                    ),
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {data.periods.map((row) => (
-                  <tr key={row.label}>
-                    <td>{row.label}</td>
-                    <td>{row.revenue}</td>
-                    <td>{row.expenses}</td>
-                    <td>{row.profit}</td>
-                    <td>{row.bookings}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!data.periods.length && <Empty language={language} />}
-        </Panel>
-        <Panel title={t("performance")}>
-          {data.driverPerformance.map((row, index) => (
-            <p key={index}>
-              {row.driver?.user
-                ? `${row.driver.user.firstName} ${row.driver.user.lastName}`
-                : cleanLegacyName(row.driver?.legacyName || "")}
-              : {row.completed}
-            </p>
-          ))}
-        </Panel>
-      </>
+      <ManagementReport language={language} params={params} mode="analytics" />
     );
   } else if (section === "employees") {
-    const employees = await listEmployees();
-    const permissionOptions = permissions.map((value) => ({
-      value,
-      label: t(value),
-    }));
-    content = (
-      <>
-        <Panel title={t("addEmployee")}>
-          <ApiForm
-            endpoint="/api/management/employees"
-            language={language}
-            fields={[
-              ...fields([
-                "firstName",
-                "lastName",
-                "email",
-                "phone",
-                "password",
-                "passwordConfirmation",
-              ]),
-              {
-                name: "permissions",
-                type: "permissions",
-                value: [...permissions],
-                options: permissionOptions,
-              },
-            ]}
-          />
-        </Panel>
-        {employees.map((employee) => (
-          <Panel
-            key={employee.id}
-            title={`${employee.firstName} ${employee.lastName}`}
-          >
-            <ApiForm
-              endpoint={`/api/management/employees/${employee.id}`}
-              method="PATCH"
-              language={language}
-              confirmation
-              hidden={{ confirmed: true }}
-              fields={[
-                ...fields(
-                  ["firstName", "lastName", "email", "phone"],
-                  employee,
-                ),
-                {
-                  name: "isActive",
-                  type: "checkbox",
-                  optional: true,
-                  value: employee.isActive,
-                },
-                {
-                  name: "permissions",
-                  type: "permissions",
-                  value: employee.permissions,
-                  options: permissionOptions,
-                },
-              ]}
-            />
-          </Panel>
-        ))}
-        <Link className="ghost" href="/management/audit">
-          {t("audit")}
-        </Link>
-      </>
-    );
+    content = <EmployeeManagement language={language} params={params} />;
   } else {
     const logs = await auditTrail();
     content = (
@@ -721,7 +909,7 @@ export async function ManagementScreen(
   }
   return (
     <Shell language={language} user={user} area="management" title={t(section)}>
-      {content}
+      <div className="management-ui">{content}</div>
     </Shell>
   );
 }

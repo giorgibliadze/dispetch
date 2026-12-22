@@ -1,3 +1,4 @@
+import { BookingActions } from "@/components/business/booking-actions";
 import { cleanLegacyName } from "@/lib/driver-name";
 import Link from "next/link";
 import { ApiForm, type Field, Panel } from "./api-form";
@@ -147,11 +148,17 @@ export function Filters({
   kind = "bookings",
   params = {},
   drivers = [],
+  services = [],
+  customers = [],
+  categories = [],
   operational = true,
 }: {
   language: Locale;
   kind?: "bookings" | "drivers" | "finance";
   drivers?: { value: string; label: string }[];
+  services?: { value: string; label: string }[];
+  customers?: { value: string; label: string }[];
+  categories?: { value: string; label: string }[];
   operational?: boolean;
   params?: Record<string, string | undefined>;
 }) {
@@ -184,7 +191,7 @@ export function Filters({
           </ManagedSelect>
         </label>
       )}
-      {kind !== "drivers" && (
+      {
         <>
           <label>
             {t("from")}
@@ -195,7 +202,7 @@ export function Filters({
             <input name="to" type="date" defaultValue={params.to} />
           </label>
         </>
-      )}
+      }
       {kind === "bookings" && operational && (
         <>
           <label>
@@ -215,11 +222,11 @@ export function Filters({
             </ManagedSelect>
           </label>
           <label>
-            {t("assignment")}
+            {t("drivers")}
             <ManagedSelect
               name="driverId"
               defaultValue={params.driverId || ""}
-              aria-label={t("assignment")}
+              aria-label={t("drivers")}
             >
               <option value="">{t("all")}</option>
               <option value="unassigned">{t("unassigned")}</option>
@@ -231,6 +238,94 @@ export function Filters({
             </ManagedSelect>
           </label>
         </>
+      )}
+      {kind === "bookings" && operational && (
+        <>
+          {["minPrice", "maxPrice"].map((name) => (
+            <label key={name}>
+              {t(name)}
+              <input
+                name={name}
+                type="number"
+                min="0"
+                step="0.01"
+                defaultValue={params[name]}
+              />
+            </label>
+          ))}
+          {[
+            { name: "customerId", options: customers },
+            { name: "serviceId", options: services },
+          ].map(({ name, options }) => (
+            <label key={name}>
+              {t(name)}
+              <ManagedSelect name={name} defaultValue={params[name] || ""}>
+                <option value="">{t("all")}</option>
+                {options.map((row) => (
+                  <option key={row.value} value={row.value}>
+                    {row.label}
+                  </option>
+                ))}
+              </ManagedSelect>
+            </label>
+          ))}
+          {["createdFrom", "createdTo"].map((name) => (
+            <label key={name}>
+              {t(name)}
+              <input name={name} type="date" defaultValue={params[name]} />
+            </label>
+          ))}
+          {[
+            [
+              "vehicleBodyType",
+              ["SEDAN", "SUV", "HATCHBACK", "PICKUP", "MINIBUS"],
+            ],
+            ["condition", ["drives", "doesNotDrive", "doesNotStart"]],
+            ["assignment", ["assigned", "unassigned"]],
+            [
+              "sort",
+              [
+                "newest",
+                "oldest",
+                "priceAsc",
+                "priceDesc",
+                "transportDate",
+                "status",
+              ],
+            ],
+          ].map(([name, values]) => (
+            <label key={String(name)}>
+              {t(String(name))}
+              <ManagedSelect
+                name={String(name)}
+                defaultValue={params[String(name)] || ""}
+              >
+                <option value="">{t("all")}</option>
+                {(values as string[]).map((value) => (
+                  <option key={value} value={value}>
+                    {t(value)}
+                  </option>
+                ))}
+              </ManagedSelect>
+            </label>
+          ))}
+        </>
+      )}
+      {kind === "bookings" && categories.length > 0 && (
+        <label>
+          {t("vehicleCategories")}
+          <ManagedSelect
+            name="vehicleCategoryId"
+            defaultValue={params.vehicleCategoryId || ""}
+          >
+            <option value="">{t("all")}</option>
+            {categories.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </ManagedSelect>
+        </label>
       )}
       {kind === "finance" && (
         <label>
@@ -251,9 +346,16 @@ export function Filters({
   );
 }
 type BookingRow = {
+  priceSnapshot?: { toFixed: (places: number) => string } | string | null;
+  priceCurrency?: string;
+  version?: number;
   id: string;
   reference: string;
   customerName: string;
+  customerPhone?: string;
+  preferredTime?: string | null;
+  createdAt?: Date;
+  service?: { nameKa: string; nameEn: string; nameRu: string } | null;
   vehicle: string;
   pickup: string;
   destination: string;
@@ -274,7 +376,9 @@ export function BookingTable({
   items,
   language,
   area,
+  owner = false,
 }: {
+  owner?: boolean;
   items: BookingRow[];
   language: Locale;
   area: "driver" | "management";
@@ -292,9 +396,22 @@ export function BookingTable({
               "destination",
               "transportationDate",
               "status",
-              ...(area === "management" ? ["assignment"] : []),
+              ...(area === "management"
+                ? [
+                    "serviceId",
+                    "priceSnapshot",
+                    "assignment",
+                    "createdAt",
+                    "actions",
+                  ]
+                : []),
             ].map((key) => (
-              <th key={key}>{t(key)}</th>
+              <th
+                key={key}
+                className={key === "priceSnapshot" ? "numeric" : undefined}
+              >
+                {t(key)}
+              </th>
             ))}
           </tr>
         </thead>
@@ -306,6 +423,7 @@ export function BookingTable({
                   {row.reference}
                 </Link>
                 <small>{row.customerName}</small>
+                {area === "management" && <small>{row.customerPhone}</small>}
               </td>
               <td>
                 {row.vehicle}
@@ -321,10 +439,31 @@ export function BookingTable({
               </td>
               <td>{row.pickup}</td>
               <td>{row.destination}</td>
-              <td>{date(row.transportationDate, language)}</td>
+              <td>
+                {date(row.transportationDate, language)}
+                <small>{row.preferredTime}</small>
+              </td>
               <td>
                 <Badge value={row.status} language={language} />
               </td>
+              {area === "management" && (
+                <td>
+                  {row.service
+                    ? language === "ka"
+                      ? row.service.nameKa
+                      : language === "ru"
+                        ? row.service.nameRu
+                        : row.service.nameEn
+                    : "—"}
+                </td>
+              )}
+              {area === "management" && (
+                <td className="numeric">
+                  {row.priceSnapshot !== null && row.priceSnapshot !== undefined
+                    ? `${typeof row.priceSnapshot === "string" ? row.priceSnapshot : row.priceSnapshot.toFixed(2)} ${row.priceCurrency || "GEL"}`
+                    : t("pricePending")}
+                </td>
+              )}
               {area === "management" && (
                 <td>
                   {row.assignedDriver
@@ -340,6 +479,20 @@ export function BookingTable({
                         row.preferredDriver.legacyName}
                     </small>
                   )}
+                </td>
+              )}
+              {area === "management" && (
+                <td>{row.createdAt ? date(row.createdAt, language) : "—"}</td>
+              )}
+              {area === "management" && (
+                <td>
+                  <BookingActions
+                    id={row.id}
+                    version={row.version}
+                    completed={row.status === "COMPLETED"}
+                    owner={owner}
+                    language={language}
+                  />
                 </td>
               )}
             </tr>
@@ -369,6 +522,11 @@ export function BookingInfo({
     <dl className="platform-details">
       {[
         "reference",
+        "priceSnapshot",
+        "priceCurrency",
+        "vehicleBodyType",
+        "containerNumber",
+        "durationMinutes",
         ...bookingFields,
         "internalNotes",
         "cancellationReason",

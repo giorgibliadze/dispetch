@@ -59,6 +59,9 @@ export function Shell({
               : []),
             ...(user?.role === "OWNER"
               ? [
+                  ["customers", "/management/customers", "▧"],
+                  ["fixedPrices", "/management/prices", "₾"],
+                  ["services", "/management/services", "▦"],
                   ["finance", "/management/finance", "₾"],
                   ["analytics", "/management/analytics", "▥"],
                   ["employees", "/management/users", "▧"],

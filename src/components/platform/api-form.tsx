@@ -130,7 +130,7 @@ export function ApiForm({
         >
           {field.type === "permissions" ? (
             <fieldset>
-              <legend>{t("permissions")}</legend>
+              <legend>{t(field.label || "permissions")}</legend>
               {field.options?.map((option) => (
                 <label className="checkline check-field" key={option.value}>
                   <input

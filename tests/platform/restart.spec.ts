@@ -191,7 +191,13 @@ test("driver, public request, assignment and completed status survive logout and
     );
     expect(
       (
-        await json(app.guest, "/api/public/drivers?categoryId=" + categoryId)
+        await json(
+          app.guest,
+          "/api/public/drivers?categoryId=" +
+            categoryId +
+            "&q=" +
+            encodeURIComponent(`Restart ${stamp}`),
+        )
       ).items.some((item: { id: string }) => item.id === id),
     ).toBe(true);
     const publicProfile = await json(app.guest, "/api/public/drivers/" + id);
@@ -243,6 +249,10 @@ test("driver, public request, assignment and completed status survive logout and
       },
     );
     booking = await json(app.owner, `/api/management/bookings/${booking.id}`);
+    // Price is a synthetic legacy fixture; unpriced requests cannot be completed.
+    await pool.query('UPDATE "Booking" SET "priceSnapshot"=10.00 WHERE id=$1', [
+      booking.id,
+    ]);
     await write(app.owner, `/api/management/bookings/${booking.id}/status`, {
       status: "COMPLETED",
       version: booking.version,

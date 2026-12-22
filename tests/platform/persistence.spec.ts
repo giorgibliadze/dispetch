@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { test, expect, request } from "@playwright/test";
 import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
@@ -208,65 +209,110 @@ test("a lost booking response preserves form values and retries the committed re
       })
     ).status(),
   ).toBe(200);
-  await page.goto(base + "/management/bookings");
-  await page.locator('a[href="/management/bookings/new"]').click();
+  const config = await (
+    await page.request.get(base + "/api/management/business-settings")
+  ).json();
+  expect(
+    (
+      await page.request.patch(base + "/api/management/business-settings", {
+        headers: origin,
+        data: {
+          legalName: "Synthetic test company",
+          invoiceLegalConfirmed: false,
+          documentRetentionDays: 30,
+          retentionPolicy:
+            "Synthetic regression documents only, thirty-day retention.",
+          version: config.version,
+          confirmed: true,
+        },
+      })
+    ).status(),
+  ).toBe(200);
+  await page.goto(base + "/management/bookings/new");
+  const flow = page.locator(".management-ui form.platform-form");
+  await flow
+    .locator('select[name="vehicleCategoryId"]')
+    .selectOption({ index: 1 }, { force: true });
+  await flow.locator('input[name="transportationDate"]').fill("2027-08-01");
+  await flow.locator('input[name="preferredTime"]').fill("11:00");
   const values = {
-    customerName: `Lost response ${stamp}`,
+    firstName: "Lost",
+    lastName: `response ${stamp}`,
     customerPhone: "555004131",
     customerEmail: "customer@test.invalid",
-    vehicle: "Toyota Yaris",
+    personalId: `00${stamp.slice(-9)}`,
+    manufacturer: "Toyota",
+    model: "Yaris",
+    productionYear: "2025",
     pickup: "Tbilisi",
     destination: "Batumi",
-    transportationDate: "2027-08-01",
-    customerNote: "Keep entered values",
-    internalNotes: "Keep private values",
   };
   for (const [name, value] of Object.entries(values))
-    await page.locator(`[name="${name}"]`).fill(value);
-  let attempts = 0;
-  let submissionKey = "";
-  let committedId = "";
-  await page.route("**/api/management/bookings", async (route) => {
+    await flow.locator(`[name="${name}"]`).fill(value);
+  await flow
+    .getByLabel("Internal notes", { exact: true })
+    .fill("Keep private values");
+  const image = await sharp({
+    create: { width: 32, height: 32, channels: 3, background: "#338899" },
+  })
+    .png()
+    .toBuffer();
+  await flow.locator('input[type="file"]').first().setInputFiles({
+    name: "synthetic.png",
+    mimeType: "image/png",
+    buffer: image,
+  });
+  await flow.locator('input[name="privacyAccepted"]').check();
+  await flow.getByRole("button", { name: "Save changes", exact: true }).click();
+  let attempts = 0,
+    submissionKey = "",
+    reference = "";
+  await page.route("**/api/management/bookings/intake", async (route) => {
     if (route.request().method() !== "POST") return route.continue();
     attempts++;
-    const payload = route.request().postDataJSON();
+    const body = route.request().postDataBuffer()!;
+    const form = await new Response(new Uint8Array(body), {
+      headers: { "content-type": route.request().headers()["content-type"] },
+    }).formData();
+    const payload = JSON.parse(String(form.get("payload")));
     if (attempts === 1) submissionKey = payload.idempotencyKey;
     else expect(payload.idempotencyKey).toBe(submissionKey);
     const response = await route.fetch();
     expect(response.status(), await response.text()).toBe(200);
     const result = await response.json();
     if (attempts === 1) {
-      committedId = result.id;
+      reference = result.reference;
       await route.fulfill({ status: 503, json: { error: "SERVER_ERROR" } });
     } else {
-      expect(result.id).toBe(committedId);
+      expect(result.reference).toBe(reference);
       await route.fulfill({ response });
     }
   });
-  await page
-    .locator(".platform-main form.platform-form")
-    .evaluate((form: HTMLFormElement) => {
-      form.requestSubmit();
-      form.requestSubmit();
+  await flow
+    .locator("dialog[open] .primary")
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+      button.click();
     });
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(flow.getByRole("alert")).toBeVisible();
   expect(attempts).toBe(1);
-  await expect(page.getByRole("status")).toHaveCount(0);
   for (const [name, value] of Object.entries(values))
-    await expect(page.locator(`[name="${name}"]`)).toHaveValue(value);
-  await page
-    .locator(".platform-main form.platform-form button.primary")
-    .click();
-  await expect(page).toHaveURL(base + "/management/bookings");
-  await expect(page.locator("tbody")).toContainText(values.customerName);
+    await expect(flow.locator(`[name="${name}"]`)).toHaveValue(value);
+  await expect(flow.getByLabel("Internal notes", { exact: true })).toHaveValue(
+    "Keep private values",
+  );
+  await flow.getByRole("button", { name: "Save changes", exact: true }).click();
+  await flow.locator("dialog[open] .primary").click();
+  await expect(page).toHaveURL(/\/management\/bookings\?q=/);
   expect(attempts).toBe(2);
+  await expect(page.locator("tbody")).toContainText(`Lost response ${stamp}`);
   const pool = new Pool({ connectionString });
   try {
-    const { rows } = await pool.query(
+    const result = await pool.query(
       'SELECT id FROM "Booking" WHERE "submissionKey"=$1',
       [submissionKey],
     );
-    expect(rows).toEqual([{ id: committedId }]);
+    expect(result.rowCount).toBe(1);
   } finally {
     await pool.end();
   }

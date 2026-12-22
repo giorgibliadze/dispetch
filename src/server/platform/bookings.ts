@@ -1,8 +1,13 @@
+import { MANAGEMENT_BOOKING_PAGE_SIZE } from "@/lib/booking-pagination";
+import { localInstant } from "../business/time";
+import { activeEquipment } from "@/server/business/capabilities";
+import { completeFinance } from "@/server/business/finance";
+import { assertAvailable } from "@/server/business/scheduling";
 import { randomBytes } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import * as schema from "@/schemas/platform";
-import { requirePermission, requireRoles } from "./access";
+import { requirePermission, requireRoles, requireOwner } from "./access";
 import { ensure } from "./errors";
 import { bookingSubmission } from "./booking-submission";
 import {
@@ -76,7 +81,70 @@ export function bookingWhere(
   filters: ReturnType<typeof schema.bookingFilters.parse>,
 ): Prisma.BookingWhereInput {
   const { q, status, driverId, from, to, archived } = filters;
+  ensure(!from || !to || from <= to, 400, "INVALID_DATE");
+  ensure(
+    !filters.createdFrom ||
+      !filters.createdTo ||
+      filters.createdFrom <= filters.createdTo,
+    400,
+    "INVALID_DATE",
+  );
+  ensure(
+    !filters.minPrice ||
+      !filters.maxPrice ||
+      new Prisma.Decimal(filters.minPrice).lte(filters.maxPrice),
+    400,
+    "INVALID_AMOUNT",
+  );
   return {
+    vehicleCategoryId:
+      filters.vehicleCategoryId === "unassigned"
+        ? null
+        : filters.vehicleCategoryId,
+    completionDate:
+      filters.completedFrom || filters.completedTo
+        ? {
+            gte: filters.completedFrom
+              ? localInstant(filters.completedFrom, 0)
+              : undefined,
+            lt: filters.completedTo
+              ? localInstant(filters.completedTo, 1440)
+              : undefined,
+          }
+        : undefined,
+    customerId: filters.customerId,
+    serviceId: filters.serviceId === "unassigned" ? null : filters.serviceId,
+    vehicleBodyType: filters.vehicleBodyType,
+    engineStarts: filters.condition === "doesNotStart" ? false : undefined,
+    vehicleDrives:
+      filters.condition === "drives"
+        ? true
+        : filters.condition === "doesNotDrive"
+          ? false
+          : undefined,
+    priceSnapshot:
+      filters.minPrice || filters.maxPrice
+        ? { gte: filters.minPrice, lte: filters.maxPrice }
+        : undefined,
+    createdAt:
+      filters.createdFrom || filters.createdTo
+        ? {
+            gte: filters.createdFrom
+              ? localInstant(filters.createdFrom, 0)
+              : undefined,
+            lt: filters.createdTo
+              ? localInstant(filters.createdTo, 1440)
+              : undefined,
+          }
+        : undefined,
+    AND: filters.assignment
+      ? [
+          {
+            assignedDriverId:
+              filters.assignment === "assigned" ? { not: null } : null,
+          },
+        ]
+      : undefined,
     status,
     assignedDriverId: driverId === "unassigned" ? null : driverId || undefined,
     archivedAt:
@@ -98,31 +166,64 @@ export function bookingWhere(
           { customerName: { contains: q, mode: "insensitive" } },
           { customerPhone: { contains: q } },
           { vehicle: { contains: q, mode: "insensitive" } },
+          { model: { contains: q, mode: "insensitive" } },
+          { containerNumber: { contains: q, mode: "insensitive" } },
           { vin: { contains: q, mode: "insensitive" } },
         ]
       : undefined,
   };
 }
+export function bookingOrder(
+  sort: ReturnType<typeof schema.bookingFilters.parse>["sort"],
+): Prisma.BookingOrderByWithRelationInput[] {
+  return [
+    {
+      ...(sort === "oldest"
+        ? { createdAt: "asc" as const }
+        : sort === "priceAsc"
+          ? { priceSnapshot: { sort: "asc" as const, nulls: "last" as const } }
+          : sort === "priceDesc"
+            ? {
+                priceSnapshot: {
+                  sort: "desc" as const,
+                  nulls: "last" as const,
+                },
+              }
+            : sort === "transportDate"
+              ? { transportationDate: "asc" as const }
+              : sort === "status"
+                ? { status: "asc" as const }
+                : { createdAt: "desc" as const }),
+    },
+    { id: "asc" },
+  ];
+}
 export async function listBookings(input: unknown) {
   await requirePermission("BOOKING_READ");
   const filters = schema.bookingFilters.parse(input),
     where = bookingWhere(filters);
-  const [items, total] = await db.$transaction([
-    db.booking.findMany({
-      where,
-      select: operationalBookingSelect,
-      orderBy: { createdAt: "desc" },
-      skip: (filters.page - 1) * 25,
-      take: 25,
-    }),
-    db.booking.count({ where }),
-  ]);
-  return {
-    items,
-    total,
-    page: filters.page,
-    pages: Math.max(1, Math.ceil(total / 25)),
-  };
+  return db.$transaction(
+    async (tx) => {
+      const total = await tx.booking.count({ where }),
+        pages = Math.max(1, Math.ceil(total / MANAGEMENT_BOOKING_PAGE_SIZE)),
+        page = Math.min(filters.page, pages);
+      const items = await tx.booking.findMany({
+        where,
+        select: operationalBookingSelect,
+        orderBy: bookingOrder(filters.sort),
+        skip: (page - 1) * MANAGEMENT_BOOKING_PAGE_SIZE,
+        take: MANAGEMENT_BOOKING_PAGE_SIZE,
+      });
+      return {
+        items,
+        total,
+        page,
+        pages,
+        pageSize: MANAGEMENT_BOOKING_PAGE_SIZE,
+      };
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
 }
 export async function bookingDetails(id: string) {
   await requirePermission("BOOKING_READ");
@@ -180,6 +281,24 @@ export async function editOperationalBooking(id: string, input: unknown) {
   const actor = await requirePermission("BOOKING_WRITE"),
     { version, ...data } = schema.editBooking.parse(input);
   return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id"=${id} FOR UPDATE`;
+    const current = await tx.booking.findUnique({
+      where: { id },
+      select: { requestedStart: true, transportationDate: true },
+    });
+    ensure(current, 404, "NOT_FOUND");
+    ensure(
+      !(await tx.invoice.count({ where: { bookingId: id, voidedAt: null } })),
+      409,
+      "INVOICE_IMMUTABLE",
+    );
+    ensure(
+      !current.requestedStart ||
+        current.transportationDate.toISOString().slice(0, 10) ===
+          data.transportationDate,
+      409,
+      "USE_BOOKING_TIME_EDITOR",
+    );
     const update = await tx.booking.updateMany({
       where: { id, version },
       data: { ...bookingData(data), version: { increment: 1 } },
@@ -200,6 +319,7 @@ export async function assignDriver(id: string, input: unknown) {
   const actor = await requirePermission("BOOKING_ASSIGN"),
     data = schema.assignBooking.parse(input);
   return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id"=${id} FOR UPDATE`;
     const booking = await tx.booking.findUnique({
       where: { id },
       select: {
@@ -207,6 +327,13 @@ export async function assignDriver(id: string, input: unknown) {
         status: true,
         version: true,
         vehicleCategoryId: true,
+        requestedStart: true,
+        requestedEnd: true,
+        serviceId: true,
+        transporterTypeId: true,
+        vehicleBodyType: true,
+        engineStarts: true,
+        vehicleDrives: true,
       },
     });
     ensure(booking, 404, "NOT_FOUND");
@@ -214,6 +341,14 @@ export async function assignDriver(id: string, input: unknown) {
     ensure(booking.status === "IN_PROGRESS", 409, "INVALID_TRANSITION");
     if (data.driverId) {
       await tx.$queryRaw`SELECT id FROM "Driver" WHERE id=${data.driverId} FOR UPDATE`;
+      if (booking.requestedStart && booking.requestedEnd)
+        await assertAvailable(
+          tx,
+          data.driverId,
+          booking.requestedStart,
+          booking.requestedEnd,
+          id,
+        );
       const driver = await tx.driverProfile.findUnique({
         where: { id: data.driverId },
         select: {
@@ -237,8 +372,43 @@ export async function assignDriver(id: string, input: unknown) {
         409,
         "DRIVER_NOT_APPROVED",
       );
+      if (booking.vehicleCategoryId && booking.requestedStart)
+        ensure(
+          driver.categories.some(
+            (c) => c.categoryId === booking.vehicleCategoryId,
+          ),
+          409,
+          "DRIVER_CATEGORY_UNAVAILABLE",
+        );
+      if (booking.serviceId)
+        ensure(
+          await tx.driverCapability.count({
+            where: {
+              driverId: data.driverId,
+              serviceId: booking.serviceId,
+              ...(booking.transporterTypeId
+                ? { transporterTypeId: booking.transporterTypeId }
+                : {}),
+              ...(booking.vehicleBodyType
+                ? { vehicleTypes: { has: booking.vehicleBodyType } }
+                : {}),
+              ...(booking.engineStarts === false
+                ? { supportsNonStarting: true }
+                : {}),
+              ...(booking.vehicleDrives === false
+                ? { supportsNonDriving: true }
+                : {}),
+              enabled: true,
+              reviewedAt: { not: null },
+              ...activeEquipment,
+            },
+          }),
+          409,
+          "DRIVER_SERVICE_UNAVAILABLE",
+        );
     }
     if (
+      !booking.requestedStart &&
       booking.vehicleCategoryId &&
       data.driverId &&
       booking.assignedDriverId !== data.driverId
@@ -272,6 +442,34 @@ export async function assignDriver(id: string, input: unknown) {
       ensure(active < driver.capacity, 409, "DRIVER_CAPACITY_EXCEEDED");
     }
     if (booking.assignedDriverId === data.driverId) return { ok: true };
+    if (await tx.bookingFinance.count({ where: { bookingId: id } })) {
+      ensure(
+        !(await tx.invoice.count({ where: { bookingId: id, voidedAt: null } })),
+        409,
+        "INVOICE_IMMUTABLE",
+      );
+      ensure(
+        !(await tx.financialTransaction.count({
+          where: {
+            bookingId: id,
+            type: "DRIVER_PAYMENT",
+            paymentStatus: "PAID",
+          },
+        })),
+        409,
+        "SETTLED_PAYOUT_IMMUTABLE",
+      );
+      if (data.driverId)
+        await tx.financialTransaction.updateMany({
+          where: {
+            bookingId: id,
+            type: "DRIVER_PAYMENT",
+            paymentStatus: "UNPAID",
+            ledgerKey: { not: null },
+          },
+          data: { driverId: data.driverId },
+        });
+    }
     const update = await tx.booking.updateMany({
       where: { id, version: data.version },
       data: { assignedDriverId: data.driverId, version: { increment: 1 } },
@@ -305,13 +503,41 @@ export async function updateBookingStatus(id: string, input: unknown) {
   const actor = await requirePermission("BOOKING_STATUS"),
     data = schema.changeStatus.parse(input);
   return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id"=${id} FOR UPDATE`;
     const booking = await tx.booking.findUnique({
       where: { id },
-      select: { status: true, assignedDriverId: true, version: true },
+      select: {
+        status: true,
+        assignedDriverId: true,
+        version: true,
+        requestedStart: true,
+        requestedEnd: true,
+      },
     });
     ensure(booking, 404, "NOT_FOUND");
     ensure(booking.version === data.version, 409, "CONFLICT");
     if (booking.status === data.status) return { ok: true };
+    ensure(
+      !(await tx.invoice.count({ where: { bookingId: id, voidedAt: null } })),
+      409,
+      "INVOICE_IMMUTABLE",
+    );
+    if (
+      booking.assignedDriverId &&
+      booking.status === "CANCELLED" &&
+      data.status !== "CANCELLED" &&
+      booking.requestedStart &&
+      booking.requestedEnd
+    ) {
+      await tx.$queryRaw`SELECT id FROM "Driver" WHERE id=${booking.assignedDriverId} FOR UPDATE`;
+      await assertAvailable(
+        tx,
+        booking.assignedDriverId,
+        booking.requestedStart,
+        booking.requestedEnd,
+        id,
+      );
+    }
     ensure(
       data.status !== "COMPLETED" || booking.assignedDriverId,
       409,
@@ -327,6 +553,21 @@ export async function updateBookingStatus(id: string, input: unknown) {
       },
     });
     ensure(update.count === 1, 409, "CONFLICT");
+    if (data.status === "COMPLETED") await completeFinance(tx, id, actor.id);
+    if (booking.status === "COMPLETED" && data.status !== "COMPLETED")
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.id,
+          action: "BOOKING_RECOGNITION_REVERSED",
+          resourceType: "Booking",
+          resourceId: id,
+          metadata: {
+            from: booking.status,
+            to: data.status,
+            preservedLedger: true,
+          },
+        },
+      });
     await tx.bookingStatusHistory.create({
       data: {
         bookingId: id,
@@ -353,8 +594,9 @@ export async function archiveBooking(
   version: number,
   archived: boolean,
 ) {
-  const actor = await requirePermission("BOOKING_WRITE");
+  const actor = await requireOwner();
   return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id"=${id} FOR UPDATE`;
     const result = await tx.booking.updateMany({
       where: { id, version },
       data: {
@@ -457,4 +699,16 @@ export async function bookingDriverOptions() {
         ]
       : [],
   );
+}
+
+export async function bookingStatusCounts(input: unknown) {
+  await requirePermission("BOOKING_READ");
+  const filters = schema.bookingFilters.parse(input);
+  const where = bookingWhere({ ...filters, status: undefined });
+  const rows = await db.booking.groupBy({
+    by: ["status"],
+    where,
+    _count: { _all: true },
+  });
+  return Object.fromEntries(rows.map((r) => [r.status, r._count._all]));
 }

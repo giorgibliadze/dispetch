@@ -1,3 +1,4 @@
+import { PublicServices } from "@/components/business/public-services";
 import { Shell } from "@/components/platform/shell";
 import {
   fields,
@@ -126,6 +127,7 @@ export default async function Home() {
           </div>
         </aside>
       </section>
+      <PublicServices language={language} />
     </Shell>
   );
 }

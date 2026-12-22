@@ -172,7 +172,7 @@ test("secure initial management bootstrap, safe reruns and real OWNER/DISPATCHER
           "SELECT cardinality(permissions) AS count FROM \"User\" WHERE role='DISPATCHER'",
         )
       ).rows[0].count,
-    ).toBe(7);
+    ).toBe(6);
     const retries = await Promise.all([
       run("node_modules/.bin/pnpm", ["management:bootstrap"]),
       run("node_modules/.bin/pnpm", ["management:bootstrap"]),

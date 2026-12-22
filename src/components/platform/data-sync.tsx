@@ -9,7 +9,7 @@ export function DataSync() {
     router = useRouter();
   useEffect(() => {
     if (
-      !/^\/(?:management\/(?:dashboard|drivers|bookings|analytics|audit)|driver\/(?:dashboard|bookings)|drivers)\/?$/.test(
+      !/^\/(?:management\/(?:dashboard|drivers|bookings|customers|analytics|audit)|driver\/(?:dashboard|bookings)|drivers)\/?$/.test(
         pathname,
       )
     )

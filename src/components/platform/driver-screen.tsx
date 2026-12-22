@@ -1,3 +1,5 @@
+import { Schedule } from "@/components/business/schedule";
+import { Documents } from "@/components/business/documents";
 import { OwnPublicProfile } from "@/components/public/own-public-profile";
 import { RequestInformation } from "@/components/public/request-information";
 import { notFound } from "next/navigation";
@@ -28,6 +30,11 @@ export async function DriverScreen(
   path: string[],
   params: Record<string, string | undefined>,
 ) {
+  params = Object.fromEntries(
+    Object.entries(params).filter(
+      ([, value]) => typeof value === "string" && value !== "",
+    ),
+  );
   const user = await requirePage(["DRIVER"], "/driver/login"),
     language = await locale(),
     t = translator(language);
@@ -54,6 +61,12 @@ export async function DriverScreen(
             fields={fields(profileFields, { ...profile, ...profile.user })}
           />
         </Panel>
+        <Panel title={t("documents")}>
+          <Documents scope="DRIVER" targetId={profile.id} language={language} />
+        </Panel>
+        <Panel title={t("schedule")}>
+          <Schedule language={language} />
+        </Panel>
         <OwnPublicProfile language={language} />
       </>
     );
@@ -78,6 +91,7 @@ export async function DriverScreen(
             language={language}
           />
           <p>{t("approvalNote")}</p>
+          <p>{t("contactFollowup")}</p>
         </Panel>
         <Panel title={t("bookings")}>
           <Filters language={language} params={params} operational={false} />

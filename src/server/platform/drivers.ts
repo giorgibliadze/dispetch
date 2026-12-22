@@ -1,3 +1,5 @@
+import { weekday, tbilisiDay, localInstant } from "../business/time";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePermission, requireRoles, hasPermission } from "./access";
 import { driverSelect, operationalBookingSelect } from "./selections";
@@ -9,13 +11,75 @@ export async function listDrivers(input: unknown = {}) {
   const filters = z
     .object({
       q: z.string().max(160).default(""),
+      isActive: z.enum(["true", "false"]).optional(),
+      categoryId: z.string().max(100).optional(),
+      transporterTypeId: z.string().max(100).optional(),
+      availability: z.enum(["AVAILABLE", "BUSY", "UNAVAILABLE"]).optional(),
+      workingStatus: z.enum(["working", "rest"]).optional(),
+      sort: z
+        .enum(["newest", "oldest", "name", "priceAsc", "priceDesc"])
+        .default("newest"),
+      from: z.iso.date().optional(),
+      to: z.iso.date().optional(),
       status: z
         .enum(["PENDING", "APPROVED", "REJECTED", "SUSPENDED"])
         .optional(),
       page: z.coerce.number().int().min(1).default(1),
     })
     .parse(input);
-  const where = {
+  ensure(
+    !filters.from || !filters.to || filters.from <= filters.to,
+    400,
+    "INVALID_DATE",
+  );
+  const day = tbilisiDay(),
+    todayWorking: Prisma.DriverProfileWhereInput = {
+      workingSchedule: { some: { weekday: weekday(day), enabled: true } },
+      unavailablePeriods: {
+        none: {
+          active: true,
+          startsAt: { lt: localInstant(day, 1440) },
+          endsAt: { gt: localInstant(day, 0) },
+        },
+      },
+    };
+  const where: Prisma.DriverProfileWhereInput = {
+    deletedAt: null,
+    ...(filters.isActive
+      ? { user: { isActive: filters.isActive === "true" } }
+      : {}),
+    ...(filters.categoryId
+      ? {
+          categories: {
+            some: { categoryId: filters.categoryId, enabled: true },
+          },
+        }
+      : {}),
+    ...(filters.transporterTypeId
+      ? {
+          capabilities: {
+            some: {
+              transporterTypeId: filters.transporterTypeId,
+              enabled: true,
+            },
+          },
+        }
+      : {}),
+    availability: filters.availability,
+    ...(filters.workingStatus === "working"
+      ? { AND: [todayWorking] }
+      : filters.workingStatus === "rest"
+        ? { NOT: todayWorking }
+        : {}),
+    createdAt:
+      filters.from || filters.to
+        ? {
+            gte: filters.from ? new Date(filters.from) : undefined,
+            lt: filters.to
+              ? new Date(new Date(filters.to).getTime() + 86400000)
+              : undefined,
+          }
+        : undefined,
     approvalStatus: filters.status,
     OR: filters.q
       ? [
@@ -41,15 +105,57 @@ export async function listDrivers(input: unknown = {}) {
   const [items, total] = await db.$transaction([
     db.driverProfile.findMany({
       where,
-      select: driverSelect,
-      orderBy: { createdAt: "desc" },
+      select: {
+        ...driverSelect,
+        availability: true,
+        photos: {
+          where: { kind: "PROFILE", hiddenAt: null },
+          take: 1,
+          select: { imageId: true },
+        },
+        categories: {
+          where: { enabled: true },
+          select: {
+            category: { select: { nameKa: true, nameEn: true, nameRu: true } },
+          },
+        },
+        capabilities: {
+          where: { enabled: true },
+          select: {
+            transporterType: {
+              select: { nameKa: true, nameEn: true, nameRu: true },
+            },
+          },
+        },
+        _count: { select: { bookings: { where: { status: "IN_PROGRESS" } } } },
+      },
+      orderBy: [
+        filters.sort === "name"
+          ? { user: { lastName: "asc" } }
+          : filters.sort === "oldest"
+            ? { createdAt: "asc" }
+            : { createdAt: "desc" },
+        { id: "asc" },
+      ],
       take: 25,
       skip: (filters.page - 1) * 25,
     }),
     db.driverProfile.count({ where }),
   ]);
+  const completed = await db.booking.groupBy({
+    by: ["assignedDriverId"],
+    where: {
+      assignedDriverId: { in: items.map((r) => r.id) },
+      status: "COMPLETED",
+    },
+    _count: { _all: true },
+  });
   return {
-    items,
+    items: items.map((r) => ({
+      ...r,
+      completedCount:
+        completed.find((c) => c.assignedDriverId === r.id)?._count._all ?? 0,
+    })),
     total,
     page: filters.page,
     pages: Math.max(1, Math.ceil(total / 25)),
