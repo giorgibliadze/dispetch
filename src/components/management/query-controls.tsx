@@ -1,7 +1,6 @@
 "use client";
-import { useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { ManagementSearchInput } from "./search-input";
+import { useManagementSearch } from "./use-management-search";
 import { ManagedSelect } from "../ui/managed-select";
 import { translator, type Locale } from "@/lib/platform-i18n";
 import type { Params } from "./table-tools";
@@ -25,17 +24,9 @@ export function QueryControls({
   sorts?: string[];
 }) {
   const t = translator(language),
-    router = useRouter(),
-    [pending, start] = useTransition();
-  function submit(form: HTMLFormElement) {
-    const q = new URLSearchParams();
-    for (const [k, v] of Object.entries(params))
-      if (v && k !== "page" && !k.endsWith("Page")) q.set(k, v);
-    for (const [k, v] of new FormData(form))
-      if (String(v).trim()) q.set(k, String(v).trim());
-      else q.delete(k);
-    start(() => router.push(base + (q.size ? "?" + q : "")));
-  }
+    search = useManagementSearch(base, params),
+    { pending } = search;
+  const submit = search.submit;
   return (
     <>
       <form
@@ -46,26 +37,15 @@ export function QueryControls({
           submit(e.currentTarget);
         }}
       >
-        <label className="mg-toolbar-search">
-          <span className="sr-only">{t("q")}</span>
-          <input
-            name="q"
-            type="search"
-            maxLength={160}
-            defaultValue={params.q ?? ""}
-            placeholder={t("q")}
-            aria-label={t("q")}
-          />
-          <button
-            type="submit"
-            className="ghost"
-            disabled={pending}
-            title={t("q")}
-            aria-label={t("q")}
-          >
-            <Search size={16} />
-          </button>
-        </label>
+        <ManagementSearchInput
+          value={search.value}
+          onChange={search.change}
+          onClear={search.clear}
+          pending={pending}
+          language={language}
+          label={t("q")}
+          fieldClass="mg-toolbar-search"
+        />
         {selects.map((s) => (
           <label key={s.name}>
             <span className="sr-only">{t(s.label ?? s.name)}</span>

@@ -83,10 +83,26 @@ export async function ManagementScreen(
   path: string[],
   params: Record<string, string | undefined>,
 ) {
+  const searchableSection = [
+    "bookings",
+    "drivers",
+    "customers",
+    "employees",
+    "users",
+    "vehicle-categories",
+    "prices",
+    "services",
+    "finance",
+    "contact-messages",
+    "audit",
+  ].includes(path[0]);
   params = Object.fromEntries(
-    Object.entries(params).filter(
-      ([, value]) => typeof value === "string" && value !== "",
-    ),
+    Object.entries(params)
+      .map(([key, value]) => [
+        key,
+        key === "q" && searchableSection ? value?.trim() : value,
+      ])
+      .filter(([, value]) => typeof value === "string" && value !== ""),
   );
   const [rawSection, id] = path;
   const section = rawSection === "users" ? "employees" : rawSection;
@@ -204,11 +220,7 @@ export async function ManagementScreen(
     content = (
       <Panel title={t("bookings")}>
         <div className="booking-list-toolbar">
-          <BookingSearch
-            key={JSON.stringify(params)}
-            language={language}
-            params={params}
-          />
+          <BookingSearch language={language} params={params} />
           {user.role === "OWNER" && (
             <Exports dataset="bookings" language={language} />
           )}{" "}

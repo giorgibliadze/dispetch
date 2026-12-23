@@ -1,0 +1,41 @@
+/* Add only the requested clear affordance; existing search layout and dimensions remain. */
+.management-ui .management-search-field.has-search-text input {
+  padding-right: 72px;
+}
+.management-ui .management-search-field button.management-search-clear {
+  right: 36px;
+  left: auto;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 6px;
+  display: grid;
+  place-items: center;
+}
+.management-ui .management-search-field input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.management-ui .management-search-field.booking-search-field {
+  position: relative;
+}
+.management-ui
+  .management-search-field.booking-search-field
+  button.management-search-clear {
+  position: absolute;
+  right: 48px;
+}
+.management-ui
+  .management-search-field.booking-search-field.has-search-text
+  input {
+  padding-right: 38px;
+}
+.management-ui .management-search-field button.management-search-clear {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+.management-ui .management-search-field button.management-search-clear:hover {
+  background: var(--ui-hover);
+}

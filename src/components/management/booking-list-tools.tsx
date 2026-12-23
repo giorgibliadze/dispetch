@@ -1,7 +1,6 @@
 "use client";
-import { useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { ManagementSearchInput } from "./search-input";
+import { useManagementSearch } from "./use-management-search";
 import { ManagedSelect } from "../ui/managed-select";
 import { translator, type Locale } from "@/lib/platform-i18n";
 import type { Params } from "./table-tools";
@@ -19,19 +18,9 @@ export function BookingSearch({
   language: Locale;
 }) {
   const t = translator(language),
-    router = useRouter(),
-    [pending, start] = useTransition();
-  function submit(form: HTMLFormElement) {
-    const values = new FormData(form),
-      query = new URLSearchParams();
-    for (const [k, v] of Object.entries(params))
-      if (v && k !== "page") query.set(k, v);
-    const q = String(values.get("q") ?? "").trim();
-    if (q) query.set("q", q);
-    else query.delete("q");
-    query.set("sort", String(values.get("sort") ?? "newest"));
-    start(() => router.push("/management/bookings?" + query.toString()));
-  }
+    search = useManagementSearch("/management/bookings", params),
+    { pending } = search;
+  const submit = search.submit;
   return (
     <form
       className="booking-search"
@@ -41,26 +30,15 @@ export function BookingSearch({
         submit(e.currentTarget);
       }}
     >
-      <label className="booking-search-field">
-        <span className="sr-only">{t("bookingSearch")}</span>
-        <input
-          name="q"
-          type="search"
-          maxLength={160}
-          defaultValue={params.q ?? ""}
-          placeholder={t("bookingSearch")}
-          aria-label={t("bookingSearch")}
-        />
-        <button
-          className="ghost"
-          type="submit"
-          title={t("q")}
-          aria-label={t("q")}
-          disabled={pending}
-        >
-          <Search size={16} />
-        </button>
-      </label>
+      <ManagementSearchInput
+        value={search.value}
+        onChange={search.change}
+        onClear={search.clear}
+        pending={pending}
+        language={language}
+        label={t("bookingSearch")}
+        fieldClass="booking-search-field"
+      />
       <label className="booking-sort">
         <span className="sr-only">{t("sort")}</span>
         <ManagedSelect
