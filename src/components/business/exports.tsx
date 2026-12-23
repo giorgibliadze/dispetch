@@ -11,6 +11,12 @@ export function Exports({
   params?: Record<string, string | undefined>;
 }) {
   const t = translator(language),
+    label =
+      dataset === "bookings"
+        ? t("exportAllBookings")
+        : dataset === "finance" && params.report === "completed"
+          ? t("exportPeriod")
+          : t("exportAll"),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   async function download(format: string, sensitive = false) {
@@ -20,7 +26,7 @@ export function Exports({
     setMessage("");
     const query = new URLSearchParams({ dataset, format });
     for (const [key, value] of Object.entries(
-      dataset === "bookings" ? {} : params,
+      dataset === "finance" && params.report === "completed" ? params : {},
     ))
       if (value && !["page", "dataset", "format"].includes(key))
         query.set(key, value);
@@ -56,36 +62,26 @@ export function Exports({
           : "modal-actions"
       }
       role={dataset === "bookings" ? "group" : undefined}
-      aria-label={t(dataset === "bookings" ? "exportAllBookings" : "exports")}
+      aria-label={label}
     >
-      {dataset === "bookings" && (
-        <span className="booking-export-label">{t("exportAllBookings")}</span>
-      )}
+      {<span className="booking-export-label">{label}</span>}
       <button
         className="ghost"
-        aria-label={
-          dataset === "bookings" ? t("exportAllBookings") + " CSV" : undefined
-        }
-        title={
-          dataset === "bookings" ? t("exportAllBookings") + " CSV" : undefined
-        }
+        aria-label={label + " CSV"}
+        title={label + " CSV"}
         disabled={busy}
         onClick={() => void download("csv")}
       >
-        {dataset === "bookings" ? "CSV" : t("exports") + " CSV"}
+        CSV
       </button>
       <button
         className="ghost"
-        aria-label={
-          dataset === "bookings" ? t("exportAllBookings") + " XLSX" : undefined
-        }
-        title={
-          dataset === "bookings" ? t("exportAllBookings") + " XLSX" : undefined
-        }
+        aria-label={label + " XLSX"}
+        title={label + " XLSX"}
         disabled={busy}
         onClick={() => void download("xlsx")}
       >
-        {dataset === "bookings" ? "XLSX" : t("exports") + " XLSX"}
+        XLSX
       </button>
       {dataset === "customers" && (
         <button

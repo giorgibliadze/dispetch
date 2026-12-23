@@ -29,7 +29,9 @@
     "management:init-tariffs": "tsx --env-file=.env scripts/init-management-tariffs.ts",
     "finance:reconcile": "tsx --env-file=.env scripts/reconcile-finance.ts",
     "test:management": "tsx --env-file=.env scripts/test-management-improvements.ts",
-    "test:booking-list": "tsx --env-file=.env scripts/test-booking-list.ts"
+    "test:booking-list": "tsx --env-file=.env scripts/test-booking-list.ts",
+    "test:analytics": "tsx --env-file=.env scripts/test-analytics.ts",
+    "test:record-drawers": "tsx --env-file=.env scripts/test-record-drawers.ts"
   },
   "keywords": [],
   "author": "",

@@ -1,0 +1,616 @@
+/* Limited to booking/driver lists and their progressively disclosed record views. */
+.management-ui .compact-record-wrap {
+  min-width: 0;
+  max-width: 100%;
+  scrollbar-gutter: auto;
+}
+.management-ui .compact-record-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 0;
+}
+.management-ui .compact-record-table :is(th, td) {
+  padding: 9px 12px;
+  height: 56px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.management-ui .compact-record-table th {
+  height: 42px;
+  font-size: 0.72rem;
+}
+.management-ui .compact-record-table tbody tr {
+  cursor: pointer;
+}
+.management-ui .compact-bookings :is(th, td):nth-child(1) {
+  width: 27%;
+}
+.management-ui .compact-bookings :is(th, td):nth-child(2) {
+  width: 26%;
+}
+.management-ui .compact-bookings :is(th, td):nth-child(3) {
+  width: 115px;
+}
+.management-ui .compact-bookings :is(th, td):nth-child(4) {
+  width: 110px;
+}
+.management-ui .compact-bookings :is(th, td):nth-child(5) {
+  width: 154px;
+}
+.management-ui .compact-drivers :is(th, td):nth-child(1) {
+  width: 44%;
+}
+.management-ui .compact-drivers :is(th, td):nth-child(2) {
+  width: 100px;
+}
+.management-ui .compact-drivers :is(th, td):nth-child(3) {
+  width: 160px;
+}
+.management-ui .compact-drivers :is(th, td):nth-child(4) {
+  width: 120px;
+}
+.management-ui .record-primary {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--ui-text);
+  text-decoration: none;
+}
+.management-ui .compact-record-table small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.7rem;
+}
+.management-ui .compact-record-table .numeric {
+  white-space: nowrap;
+}
+.management-ui .compact-record-table .record-action-cell {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--ui-surface);
+  text-align: right;
+}
+.management-ui .compact-record-table th.record-action-cell {
+  z-index: 3;
+  background: var(--ui-hover);
+}
+.management-ui .compact-record-table tr:hover .record-action-cell {
+  background: var(--ui-hover);
+}
+.record-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-wrap: nowrap;
+  position: relative;
+  min-width: 0;
+}
+.record-actions > .ghost {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.record-actions .record-action-error {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 4;
+  min-width: 150px;
+  max-width: 240px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 0.72rem;
+  box-shadow: var(--ui-shadow);
+}
+.record-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.record-person > div {
+  min-width: 0;
+  flex: 1;
+}
+.record-avatar {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--ui-hover);
+  color: var(--muted);
+}
+.record-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.record-availability {
+  font-size: 0.7rem;
+  padding: 4px 8px;
+  white-space: normal;
+  line-height: 1.3;
+}
+.record-availability.state-available {
+  background: #dcfce7;
+  color: #166534;
+}
+.record-availability.state-busy,
+.record-availability.state-pending {
+  background: #fef3c7;
+  color: #854d0e;
+}
+.record-availability.state-restday,
+.record-availability.state-inactive,
+.record-availability.state-unavailable {
+  background: var(--ui-hover);
+  color: var(--muted);
+}
+.record-availability.state-rejected,
+.record-availability.state-suspended {
+  background: #fee2e2;
+  color: #991b1b;
+}
+[data-theme="dark"] .record-availability.state-available {
+  background: #153d2a;
+  color: #86efac;
+}
+[data-theme="dark"] .record-availability.state-busy,
+[data-theme="dark"] .record-availability.state-pending {
+  background: #422f13;
+  color: #fde68a;
+}
+[data-theme="dark"] .record-availability.state-rejected,
+[data-theme="dark"] .record-availability.state-suspended {
+  background: #44212a;
+  color: #fca5a5;
+}
+dialog.record-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(620px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  overflow: hidden;
+  z-index: 80;
+  box-shadow: -8px 0 28px #0e1b2f18;
+  gap: 0;
+}
+dialog.record-drawer:not([open]) {
+  display: none;
+}
+.record-drawer::backdrop {
+  background: #0a142466;
+}
+.record-detail-layout {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.record-drawer-header {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  background: var(--ui-surface);
+}
+.record-drawer-header > div {
+  min-width: 0;
+}
+.record-drawer-header h2 {
+  font-size: 1.05rem;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.record-drawer-header .tag {
+  margin-right: 5px;
+}
+.record-drawer-header > button {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 7px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+.record-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  overflow: auto;
+  flex: none;
+  scrollbar-width: thin;
+  background: var(--ui-surface);
+}
+.record-tabs button {
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  background: transparent;
+  color: var(--muted);
+  white-space: nowrap;
+  min-height: 36px;
+}
+.record-tabs button:hover {
+  background: var(--ui-hover);
+  color: var(--ui-text);
+}
+.record-tabs button[aria-selected="true"] {
+  background: var(--ui-selected);
+  color: var(--ui-focus);
+  font-weight: 650;
+}
+.record-drawer-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+.record-drawer-body > .record-editor {
+  display: grid;
+  gap: 16px;
+}
+.record-drawer-body .platform-panel {
+  padding: 14px;
+  min-width: 0;
+}
+.record-drawer-body .platform-panel h2 {
+  font-size: 0.9rem;
+}
+.record-drawer-body .platform-form {
+  margin-top: 10px;
+}
+.record-drawer-body .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.record-drawer-body .platform-form .field {
+  min-width: 0;
+}
+.record-drawer-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+  background: var(--ui-surface);
+}
+.record-drawer-footer > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  min-height: 36px;
+  padding: 7px 10px;
+}
+.record-drawer-footer .record-actions > .ghost {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+}
+.record-fields {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+  min-width: 0;
+}
+.record-fields > div {
+  min-width: 0;
+}
+.record-fields dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+  margin-bottom: 5px;
+}
+.record-fields dd {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.record-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.record-photos img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  object-fit: cover;
+}
+.record-profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.record-detail-page {
+  height: min(85dvh, 1000px);
+  min-height: 550px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-panel-radius);
+  background: var(--ui-surface);
+  overflow: hidden;
+  min-width: 0;
+}
+.record-confirmation {
+  max-width: min(420px, calc(100vw - 28px));
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 100;
+  text-align: left;
+}
+.record-confirmation .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+.record-confirmation p {
+  margin: 10px 0;
+}
+.record-drawer-body .compact-record-wrap {
+  margin: 12px 0;
+}
+.record-drawer-body .compact-record-table :is(th, td) {
+  padding: 8px;
+  font-size: 0.72rem;
+}
+@media (max-width: 1100px) {
+  .management-ui .compact-record-table :is(th, td) {
+    padding: 9px;
+  }
+  .management-ui .compact-bookings :is(th, td):nth-child(3) {
+    width: 105px;
+  }
+  .management-ui .compact-bookings :is(th, td):nth-child(4) {
+    width: 94px;
+  }
+  .management-ui .compact-bookings :is(th, td):nth-child(5) {
+    width: 142px;
+  }
+  .management-ui .compact-drivers :is(th, td):nth-child(2) {
+    width: 80px;
+  }
+  .management-ui .compact-drivers :is(th, td):nth-child(3) {
+    width: 125px;
+  }
+  .management-ui .compact-drivers :is(th, td):nth-child(4) {
+    width: 112px;
+  }
+}
+@media (max-width: 680px) {
+  dialog.record-drawer {
+    width: 100vw;
+    border-left: 0;
+  }
+  .record-drawer-header {
+    padding: 14px;
+  }
+  .record-drawer-body {
+    padding: 16px 14px;
+  }
+  .record-drawer-footer {
+    padding: 12px 14px;
+  }
+  .record-tabs {
+    padding: 7px 8px;
+  }
+  .record-drawer-body .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .record-detail-page {
+    height: calc(100dvh - 180px);
+    min-height: 500px;
+  }
+}
+/* Cards retain all five/four semantic cells; only the presentation changes on narrow content. */
+@media (max-width: 840px) {
+  .management-ui .compact-record-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .management-ui .compact-record-table,
+  .management-ui .compact-record-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .management-ui .compact-record-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 12px;
+    padding: 12px;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  .management-ui .compact-record-table tbody td {
+    display: block;
+    width: auto !important;
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .management-ui .compact-record-table tbody td:first-child {
+    grid-column: 1/-1;
+  }
+  .management-ui .compact-record-table tbody .record-action-cell {
+    position: static;
+    align-self: end;
+    background: transparent;
+    justify-self: end;
+  }
+  .management-ui .compact-record-table tbody td.numeric {
+    text-align: right;
+  }
+  .management-ui .compact-bookings tbody td:nth-child(2) {
+    grid-column: 1;
+  }
+  .management-ui .compact-bookings tbody td:nth-child(3) {
+    grid-column: 2;
+  }
+  .management-ui .compact-bookings tbody td:nth-child(4) {
+    grid-column: 1;
+  }
+  .management-ui .compact-bookings tbody td:nth-child(5) {
+    grid-column: 2;
+  }
+  .management-ui .compact-drivers tbody td:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+  .management-ui .compact-drivers tbody td:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .management-ui .compact-drivers tbody td:nth-child(2)::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.65rem;
+    white-space: normal;
+  }
+  .management-ui .compact-drivers tbody td:nth-child(3) {
+    grid-column: 1;
+  }
+  .management-ui .compact-drivers tbody td:nth-child(4) {
+    grid-column: 2;
+  }
+  .management-ui .record-primary {
+    font-size: 0.82rem;
+  }
+}
+.record-drawer-body .compact-record-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.record-drawer-body .compact-record-table,
+.record-drawer-body .compact-record-table tbody {
+  display: block;
+  width: 100%;
+}
+.record-drawer-body .compact-record-table tbody tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.record-drawer-body .compact-record-table tbody td {
+  display: block;
+  width: auto !important;
+  height: auto;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.record-drawer-body .compact-record-table tbody td:first-child {
+  grid-column: 1/-1;
+}
+.record-drawer-body .compact-record-table tbody td:nth-child(4) {
+  grid-column: 1;
+}
+.record-drawer-body .compact-record-table tbody td:nth-child(5) {
+  grid-column: 2;
+  position: static;
+  background: transparent;
+}
+
+.record-tabs {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.record-tabs button {
+  white-space: normal;
+  text-align: left;
+}
+@media (max-width: 680px) {
+  .record-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .record-tabs button {
+    font-size: 0.72rem;
+    padding: 8px;
+    min-height: 36px;
+  }
+}
+/* The public footer stacks on phones; record actions retain their compact row. */
+.record-drawer-footer {
+  flex-direction: row;
+}
+@media (max-width: 680px) {
+  .management-ui
+    .platform-panel:has(.compact-drivers)
+    .mg-compact-toolbar
+    > .mg-toolbar-search {
+    flex: 1 0 100%;
+    min-width: 100%;
+    max-width: 100%;
+  }
+  .management-ui
+    .platform-panel:has(.compact-drivers)
+    .mg-compact-toolbar
+    > label:not(.mg-toolbar-search) {
+    flex: 1 1 0;
+    max-width: calc(50% - 4px);
+  }
+}

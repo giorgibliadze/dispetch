@@ -56,6 +56,9 @@ export function customerWhere(input: unknown) {
             { lastName: { contains: data.q, mode: "insensitive" as const } },
             { phone: { contains: data.q } },
             { email: { contains: data.q, mode: "insensitive" as const } },
+            ...(/^\d{11}$/.test(data.q)
+              ? [{ personalIdLookup: identity(data.q).personalIdLookup }]
+              : []),
           ]
         : undefined,
     },
@@ -76,8 +79,8 @@ export async function listCustomers(input: unknown) {
             : { createdAt: "desc" },
         { id: "asc" },
       ],
-      skip: (data.page - 1) * 25,
-      take: 25,
+      skip: (data.page - 1) * 50,
+      take: 50,
     }),
     db.customer.count({ where }),
   ]);
@@ -85,10 +88,13 @@ export async function listCustomers(input: unknown) {
     items,
     total,
     page: data.page,
-    pages: Math.max(1, Math.ceil(total / 25)),
+    pages: Math.max(1, Math.ceil(total / 50)),
   };
 }
-export async function customerDetails(id: string) {
+export async function customerDetails(id: string, input: unknown = {}) {
+  const page = z
+    .object({ page: z.coerce.number().int().min(1).default(1) })
+    .parse(input).page;
   await requireOwner();
   const customer = await db.customer.findUnique({
     where: { id },
@@ -108,8 +114,9 @@ export async function customerDetails(id: string) {
           transportationDate: true,
           status: true,
         },
-        orderBy: { createdAt: "desc" },
-        take: 100,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        take: 50,
+        skip: (page - 1) * 50,
       },
       vehicles: {
         select: {

@@ -1,3 +1,4 @@
+import {TableToolbar} from "../management/table-toolbar";
 import Link from "next/link";
 import {EditDialog} from "../management/edit-dialog";
 import {QueryControls} from "../management/query-controls";
@@ -81,7 +82,7 @@ export async function CategoryManagement({ language,params={} }: { language: Loc
       value: values.isActive === true,
     },
   ];
-  return <Panel title={t("vehicleCategories")}><div className="mg-toolbar"><RecordCount total={result.total} language={language}/><EditDialog title={t("addCategory")} language={language} create><ApiForm endpoint="/api/management/vehicle-categories" language={language} fields={controls()}/></EditDialog></div><QueryControls params={params} language={language} base="/management/vehicle-categories" selects={[{name:"isActive",options:[{value:"true",label:t("active")},{value:"false",label:t("inactive")}]}]}/><div className="platform-table-wrap"><table><thead><tr>{["vehicleCategories","slug","amount","sortOrder","status","createdAt","updatedAt","actions"].map(k=><th key={k} className={["amount","sortOrder"].includes(k)?"numeric":""}>{t(k)}</th>)}</tr></thead><tbody>{categories.map(category=><tr key={category.id}><td><div className="mg-person">{categoryImage(category)&&<Image src={categoryImage(category)!} width={54} height={34} unoptimized alt=""/>}<div>{categoryText(category,"name",language)}<small>{categoryText(category,"description",language)}</small></div></div></td><td>{category.slug}</td><td className="numeric">{category.prices[0]?money(category.prices[0].amount.toFixed(2),language):t("pricePending")}{category.prices[0]?.isTemporary&&<small>{t("temporaryTariff")}</small>}<small><Link href={"/management/prices?categoryId="+category.id}>{t("fixedPrices")}</Link></small></td><td className="numeric">{category.sortOrder}</td><td><span className="tag">{t(category.isActive?"active":"inactive")}</span></td><td>{date(category.createdAt,language)}</td><td>{date(category.updatedAt,language)}</td><td><div className="mg-actions"><EditDialog title={t("edit")} language={language}><ApiForm endpoint={"/api/management/vehicle-categories/"+category.id} method="PATCH" language={language} confirmation hidden={{version:category.version,confirmed:true}} fields={controls(category)}/><PhotoUpload endpoint={"/api/management/vehicle-categories/"+category.id+"/image"} language={language}/></EditDialog><EditDialog destructive title={t("removeUnused")} language={language}><ApiForm endpoint={"/api/management/vehicle-categories/"+category.id} method="DELETE" label="removeUnused" language={language} confirmation hidden={{version:category.version,confirmed:true}}/></EditDialog></div></td></tr>)}</tbody></table></div>{!categories.length&&<p className="empty">{t("empty")}</p>}<Pager page={result.page} pages={result.pages} params={params} language={language}/></Panel>;
+  return <Panel title={t("vehicleCategories")}><TableToolbar><RecordCount total={result.total} language={language}/><EditDialog title={t("addCategory")} language={language} create><ApiForm endpoint="/api/management/vehicle-categories" language={language} fields={controls()}/></EditDialog><QueryControls params={params} language={language} base="/management/vehicle-categories" sorts={["displayOrder","name","priceAsc","priceDesc"]} selects={[{name:"isActive",options:[{value:"true",label:t("active")},{value:"false",label:t("inactive")}]}]}/></TableToolbar><div className="platform-table-wrap"><table><thead><tr>{["vehicleCategories","slug","amount","sortOrder","status","createdAt","updatedAt","actions"].map(k=><th key={k} className={["amount","sortOrder"].includes(k)?"numeric":""}>{t(k)}</th>)}</tr></thead><tbody>{categories.map(category=><tr key={category.id}><td><div className="mg-person">{categoryImage(category)&&<Image src={categoryImage(category)!} width={54} height={34} unoptimized alt=""/>}<div>{categoryText(category,"name",language)}<small>{categoryText(category,"description",language)}</small></div></div></td><td>{category.slug}</td><td className="numeric">{category.prices[0]?money(category.prices[0].amount.toFixed(2),language):t("pricePending")}{category.prices[0]?.isTemporary&&<small>{t("temporaryTariff")}</small>}<small><Link href={"/management/prices?categoryId="+category.id}>{t("fixedPrices")}</Link></small></td><td className="numeric">{category.sortOrder}</td><td><span className="tag">{t(category.isActive?"active":"inactive")}</span></td><td>{date(category.createdAt,language)}</td><td>{date(category.updatedAt,language)}</td><td><div className="mg-actions"><EditDialog title={t("edit")} language={language}><ApiForm endpoint={"/api/management/vehicle-categories/"+category.id} method="PATCH" language={language} confirmation hidden={{version:category.version,confirmed:true}} fields={controls(category)}/><PhotoUpload endpoint={"/api/management/vehicle-categories/"+category.id+"/image"} language={language}/></EditDialog><EditDialog destructive title={t("removeUnused")} language={language}><ApiForm endpoint={"/api/management/vehicle-categories/"+category.id} method="DELETE" label="removeUnused" language={language} confirmation hidden={{version:category.version,confirmed:true}}/></EditDialog></div></td></tr>)}</tbody></table></div>{!categories.length&&<p className="empty">{t("empty")}</p>}<Pager total={result.total} page={result.page} pages={result.pages} params={params} language={language}/></Panel>;
 }
 export async function ContactManagement({
   language,
@@ -98,24 +99,8 @@ export async function ContactManagement({
     t = translator(language);
   return (
     <Panel title={t("contactMessages")}>
-      <form className="suite-toolbar platform-filters">
-        <label>
-          {t("q")}
-          <input name="q" defaultValue={params.q} maxLength={160} />
-        </label>
-        <label>
-          {t("status")}
-          <ManagedSelect name="status" defaultValue={params.status || ""}>
-            <option value="">{t("all")}</option>
-            {["NEW", "READ", "ARCHIVED"].map((value) => (
-              <option key={value} value={value}>
-                {t(value)}
-              </option>
-            ))}
-          </ManagedSelect>
-        </label>
-        <button className="ghost">{t("filter")}</button>
-      </form>
+      <QueryControls params={params} language={language} base="/management/contact-messages" sorts={["newest","oldest"]} selects={[{name:'status',options:['NEW','READ','ARCHIVED'].map(value=>({value,label:t(value)}))}]}/>
+
       {result.items.length ? (
         result.items.map((message) => (
           <article className="suite-record" key={message.id}>
@@ -149,7 +134,7 @@ export async function ContactManagement({
       ) : (
         <p className="empty">{t("empty")}</p>
       )}
-      <Pager
+      <Pager total={result.total}
         language={language}
         page={result.page}
         pages={result.pages}

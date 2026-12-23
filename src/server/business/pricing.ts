@@ -15,7 +15,7 @@ export async function pricingConfig(input: unknown = {}) {
       isActive: z.enum(["true", "false"]).optional(),
       sort: z
         .enum(["newest", "oldest", "name", "priceAsc", "priceDesc"])
-        .default("newest"),
+        .default("priceAsc"),
       page: z.coerce.number().int().min(1).default(1),
     })
     .parse(input);
@@ -73,8 +73,8 @@ export async function pricingConfig(input: unknown = {}) {
                 : { createdAt: "desc" },
           { id: "asc" },
         ],
-        skip: (f.page - 1) * 25,
-        take: 25,
+        skip: (f.page - 1) * 50,
+        take: 50,
         select: {
           isTemporary: true,
           confirmedAt: true,
@@ -95,7 +95,7 @@ export async function pricingConfig(input: unknown = {}) {
   return {
     total,
     page: f.page,
-    pages: Math.max(1, Math.ceil(total / 25)),
+    pages: Math.max(1, Math.ceil(total / 50)),
     services,
     categories,
     transporters,

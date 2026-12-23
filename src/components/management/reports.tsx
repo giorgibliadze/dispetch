@@ -1,8 +1,10 @@
-import { requireRoles, hasPermission } from "@/server/platform/access";
+import { GlobalPeriodSelector } from "./global-period-selector";
+import { FilterChips } from "./filter-chips";
+import { analyticsPeriod } from "@/lib/analytics-period";
+import { requireRoles } from "@/server/platform/access";
 import { LinkedRow } from "./linked-row";
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
-import { db } from "@/lib/db";
 import {
   managementReport,
   type StatRow,
@@ -17,14 +19,7 @@ import {
   date,
   Empty,
 } from "../platform/server-ui";
-import { ManagedSelect } from "../ui/managed-select";
-import {
-  ActiveFilters,
-  RecordCount,
-  money,
-  queryHref,
-  type Params,
-} from "./table-tools";
+import { RecordCount, money, queryHref, type Params } from "./table-tools";
 import { BookingActions } from "../business/booking-actions";
 import { Exports } from "../business/exports";
 const name = (
@@ -35,136 +30,29 @@ export async function ReportFilters({
   params,
   language,
   base,
-  financial = false,
 }: {
   params: Params;
   language: Locale;
   base: string;
   financial?: boolean;
 }) {
-  const actor = await requireRoles("OWNER", "DISPATCHER");
-  const t = translator(language),
-    [drivers, services, categories] = await Promise.all([
-      hasPermission(actor, "DRIVER_READ")
-        ? db.driverProfile.findMany({
-            where: { deletedAt: null },
-            select: {
-              id: true,
-              legacyName: true,
-              user: { select: { firstName: true, lastName: true } },
-            },
-            orderBy: { createdAt: "desc" },
-          })
-        : [],
-      hasPermission(actor, "BOOKING_READ")
-        ? db.service.findMany({
-            select: { id: true, nameKa: true, nameEn: true, nameRu: true },
-          })
-        : [],
-      hasPermission(actor, "BOOKING_READ")
-        ? db.vehicleCategory.findMany({
-            select: { id: true, nameKa: true, nameEn: true, nameRu: true },
-          })
-        : [],
-    ]);
+  await requireRoles("OWNER", "DISPATCHER");
+  const p = analyticsPeriod(params);
   return (
     <>
-      <form className="platform-filters suite-toolbar">
-        <label>
-          {t("period")}
-          <ManagedSelect name="preset" defaultValue={params.preset ?? "custom"}>
-            {[
-              "custom",
-              "today",
-              "last7",
-              "currentMonth",
-              "previousMonth",
-              "currentYear",
-            ].map((k) => (
-              <option key={k} value={k}>
-                {t(k)}
-              </option>
-            ))}
-          </ManagedSelect>
-        </label>
-        {["from", "to"].map((k) => (
-          <label key={k}>
-            {t(k)}
-            <input type="date" name={k} defaultValue={params[k]} />
-          </label>
-        ))}
-        {!financial && (
-          <label>
-            {t("dateBasis")}
-            <ManagedSelect
-              name="basis"
-              defaultValue={params.basis ?? "created"}
-            >
-              {["created", "scheduled", "completed"].map((k) => (
-                <option key={k} value={k}>
-                  {t(k)}
-                </option>
-              ))}
-            </ManagedSelect>
-          </label>
-        )}
-        <label>
-          {t("drivers")}
-          <ManagedSelect name="driverId" defaultValue={params.driverId ?? ""}>
-            <option value="">{t("all")}</option>
-            {drivers.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.user
-                  ? `${r.user.firstName} ${r.user.lastName}`
-                  : r.legacyName}
-              </option>
-            ))}
-          </ManagedSelect>
-        </label>
-        {(
-          [
-            ["serviceId", services],
-            ["categoryId", categories],
-          ] as const
-        ).map(([key, rows]) => (
-          <label key={key}>
-            {t(key === "categoryId" ? "vehicleCategories" : key)}
-            <ManagedSelect name={key} defaultValue={params[key] ?? ""}>
-              <option value="">{t("all")}</option>
-              {rows.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {name(r, language)}
-                </option>
-              ))}
-            </ManagedSelect>
-          </label>
-        ))}
-        <label>
-          {t("q")}
-          <input name="q" defaultValue={params.q} maxLength={160} />
-        </label>
-        <label>
-          {t("sort")}
-          <ManagedSelect name="sort" defaultValue={params.sort ?? "newest"}>
-            {[
-              "newest",
-              "oldest",
-              "priceDesc",
-              "priceAsc",
-              "name",
-              "count",
-              "completed",
-            ].map((k) => (
-              <option key={k} value={k}>
-                {t(k)}
-              </option>
-            ))}
-          </ManagedSelect>
-        </label>
-        <button className="ghost">{t("filter")}</button>
-      </form>
-      <ActiveFilters base={base} params={params} language={language} />
-      <p className="note">{t("reportingNote")}</p>
+      <GlobalPeriodSelector
+        params={params}
+        language={language}
+        base={base}
+        from={p.from}
+        to={p.to}
+      />
+      <FilterChips
+        params={params}
+        language={language}
+        base={base}
+        exclude={["from", "to", "month", "year"]}
+      />
     </>
   );
 }
@@ -288,7 +176,7 @@ function DimensionTable({
           : "vehicleCategoryId",
     pageKey = kind + "Page",
     page = Math.max(1, Number(params[pageKey]) || 1),
-    pages = Math.max(1, Math.ceil((rows[0]?._records ?? 0) / 20)),
+    pages = Math.max(1, Math.ceil((rows[0]?._records ?? 0) / 50)),
     items = rows;
   const sum = (k: "gross" | "commission" | "payout") =>
     rows[0]?.[("_" + k) as "_gross" | "_commission" | "_payout"] ?? "0.00";
@@ -443,7 +331,12 @@ export async function ManagementReport({
   mode?: "dashboard" | "finance" | "analytics";
   canCreate?: boolean;
 }) {
-  const d = await managementReport(params),
+  const period = analyticsPeriod(params);
+  const d = await managementReport({
+      ...params,
+      from: period.from,
+      to: period.to,
+    }),
     t = translator(language),
     f = d.financial,
     total = d.statuses.reduce((s, r) => s + r.count, 0),
@@ -757,7 +650,7 @@ export async function ManagementReport({
               {!f.ledger.length && <Empty language={language} />}
               <Pager
                 page={d.filters.page}
-                pages={Math.max(1, Math.ceil(f.total / 25))}
+                pages={Math.max(1, Math.ceil(f.total / 50))}
                 params={params}
                 language={language}
               />

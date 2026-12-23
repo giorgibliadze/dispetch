@@ -1,3 +1,5 @@
+import { recordTranslation } from "./record-copy";
+import { analyticsTranslation } from "./analytics-copy";
 import { managementTranslation } from "./management-copy";
 import { businessTranslation } from "./business-copy";
 import { publicTranslation } from "./public-copy";
@@ -384,7 +386,9 @@ export function translator(locale: Locale) {
   return (key: string): string =>
     key in messages
       ? messages[key as keyof typeof messages][index]
-      : (managementTranslation(key, locale) ??
+      : (recordTranslation(key, locale) ??
+        analyticsTranslation(key, locale) ??
+        managementTranslation(key, locale) ??
         businessTranslation(key, locale) ??
         publicTranslation(locale, key));
 }

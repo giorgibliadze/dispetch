@@ -1,3 +1,4 @@
+import { compactBookingSelect } from "./selections";
 import { MANAGEMENT_BOOKING_PAGE_SIZE } from "@/lib/booking-pagination";
 import { localInstant } from "../business/time";
 import { activeEquipment } from "@/server/business/capabilities";
@@ -209,7 +210,7 @@ export async function listBookings(input: unknown) {
         page = Math.min(filters.page, pages);
       const items = await tx.booking.findMany({
         where,
-        select: operationalBookingSelect,
+        select: compactBookingSelect,
         orderBy: bookingOrder(filters.sort),
         skip: (page - 1) * MANAGEMENT_BOOKING_PAGE_SIZE,
         take: MANAGEMENT_BOOKING_PAGE_SIZE,
@@ -231,6 +232,7 @@ export async function bookingDetails(id: string) {
     where: { id },
     select: {
       ...operationalBookingSelect,
+      transporterType: { select: { nameKa: true, nameEn: true, nameRu: true } },
       statusHistory: {
         select: statusHistorySelect,
         orderBy: { createdAt: "desc" },

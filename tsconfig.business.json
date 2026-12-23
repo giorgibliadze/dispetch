@@ -13,7 +13,11 @@
     "scripts/reconcile-finance.ts",
     "scripts/init-management-tariffs.ts",
     "scripts/test-management-improvements.ts",
-    "scripts/test-booking-list.ts"
+    "scripts/test-booking-list.ts",
+    "scripts/test-analytics.ts",
+    "scripts/test-record-drawers.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules"
+  ]
 }

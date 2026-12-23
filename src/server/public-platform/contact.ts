@@ -23,9 +23,9 @@ export async function contactMessages(input: unknown = {}) {
   const [items, total] = await db.$transaction([
     db.contactMessage.findMany({
       where,
-      orderBy: { createdAt: "desc" },
-      take: 25,
-      skip: (filters.page - 1) * 25,
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      take: 50,
+      skip: (filters.page - 1) * 50,
     }),
     db.contactMessage.count({ where }),
   ]);
@@ -33,7 +33,7 @@ export async function contactMessages(input: unknown = {}) {
     items,
     total,
     page: filters.page,
-    pages: Math.max(1, Math.ceil(total / 25)),
+    pages: Math.max(1, Math.ceil(total / 50)),
   };
 }
 export async function updateContact(id: string, input: unknown) {

@@ -1,8 +1,9 @@
+import { driverOperationalState } from "@/lib/driver-operational-state";
 import { weekday, tbilisiDay, localInstant } from "../business/time";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePermission, requireRoles, hasPermission } from "./access";
-import { driverSelect, operationalBookingSelect } from "./selections";
+import { driverSelect, compactBookingSelect } from "./selections";
 import * as schema from "@/schemas/platform";
 import { ensure } from "./errors";
 import { z } from "zod";
@@ -84,6 +85,7 @@ export async function listDrivers(input: unknown = {}) {
     OR: filters.q
       ? [
           { legacyName: { contains: filters.q, mode: "insensitive" as const } },
+          { user: { phone: { contains: filters.q } } },
           {
             user: {
               firstName: { contains: filters.q, mode: "insensitive" as const },
@@ -106,28 +108,42 @@ export async function listDrivers(input: unknown = {}) {
     db.driverProfile.findMany({
       where,
       select: {
-        ...driverSelect,
+        id: true,
+        legacyName: true,
+        approvalStatus: true,
         availability: true,
+        user: {
+          select: {
+            firstName: true,
+            lastName: true,
+            phone: true,
+            isActive: true,
+          },
+        },
         photos: {
           where: { kind: "PROFILE", hiddenAt: null },
           take: 1,
           select: { imageId: true },
         },
-        categories: {
-          where: { enabled: true },
+        workingSchedule: {
+          where: { weekday: weekday(day), enabled: true },
+          select: { id: true },
+        },
+        unavailablePeriods: {
+          where: {
+            active: true,
+            startsAt: { lte: new Date() },
+            endsAt: { gt: new Date() },
+          },
+          take: 1,
+          select: { id: true },
+        },
+        _count: {
           select: {
-            category: { select: { nameKa: true, nameEn: true, nameRu: true } },
+            bookings: { where: { status: "IN_PROGRESS" } },
+            workingSchedule: true,
           },
         },
-        capabilities: {
-          where: { enabled: true },
-          select: {
-            transporterType: {
-              select: { nameKa: true, nameEn: true, nameRu: true },
-            },
-          },
-        },
-        _count: { select: { bookings: { where: { status: "IN_PROGRESS" } } } },
       },
       orderBy: [
         filters.sort === "name"
@@ -137,28 +153,27 @@ export async function listDrivers(input: unknown = {}) {
             : { createdAt: "desc" },
         { id: "asc" },
       ],
-      take: 25,
-      skip: (filters.page - 1) * 25,
+      take: 50,
+      skip: (filters.page - 1) * 50,
     }),
     db.driverProfile.count({ where }),
   ]);
-  const completed = await db.booking.groupBy({
-    by: ["assignedDriverId"],
-    where: {
-      assignedDriverId: { in: items.map((r) => r.id) },
-      status: "COMPLETED",
-    },
-    _count: { _all: true },
-  });
   return {
-    items: items.map((r) => ({
+    items: items.map(({ workingSchedule, unavailablePeriods, ...r }) => ({
       ...r,
-      completedCount:
-        completed.find((c) => c.assignedDriverId === r.id)?._count._all ?? 0,
+      _count: { bookings: r._count.bookings },
+      operationalState: driverOperationalState({
+        active: !!r.user?.isActive,
+        approval: r.approvalStatus,
+        availability: r.availability,
+        rest: unavailablePeriods.length > 0,
+        configured: r._count.workingSchedule > 0,
+        working: workingSchedule.length > 0,
+      }),
     })),
     total,
     page: filters.page,
-    pages: Math.max(1, Math.ceil(total / 25)),
+    pages: Math.max(1, Math.ceil(total / 50)),
   };
 }
 export async function availableDrivers(categoryId?: string) {
@@ -180,22 +195,73 @@ export async function availableDrivers(categoryId?: string) {
     orderBy: { createdAt: "desc" },
   });
 }
-export async function driverDetails(id: string) {
+export async function driverDetails(id: string, input: unknown = {}) {
+  const page = z
+    .object({ page: z.coerce.number().int().min(1).default(1) })
+    .parse(input).page;
   const actor = await requirePermission("DRIVER_READ");
   const profile = await db.driverProfile.findUnique({
     where: { id },
-    select: driverSelect,
+    select: {
+      ...driverSelect,
+      availability: true,
+      deletedAt: true,
+      publicDisplayName: true,
+      publicDescription: true,
+      serviceAreas: true,
+      personalIdLast4: true,
+      photos: {
+        where: { hiddenAt: null },
+        select: { id: true, imageId: true, kind: true },
+      },
+      categories: {
+        where: { enabled: true },
+        select: {
+          category: { select: { nameKa: true, nameEn: true, nameRu: true } },
+        },
+      },
+      capabilities: {
+        where: { enabled: true },
+        select: {
+          service: { select: { nameKa: true, nameEn: true, nameRu: true } },
+          transporterType: {
+            select: { nameKa: true, nameEn: true, nameRu: true },
+          },
+        },
+      },
+    },
   });
   ensure(profile, 404, "NOT_FOUND");
   const bookings = hasPermission(actor, "BOOKING_READ")
     ? await db.booking.findMany({
         where: { assignedDriverId: id },
-        select: operationalBookingSelect,
-        orderBy: { createdAt: "desc" },
-        take: 100,
+        select: compactBookingSelect,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        take: 50,
+        skip: (page - 1) * 50,
       })
     : [];
-  return { ...profile, bookings };
+  const counts = hasPermission(actor, "BOOKING_READ")
+    ? await db.booking.groupBy({
+        by: ["status"],
+        where: { assignedDriverId: id },
+        _count: { _all: true },
+      })
+    : [];
+  const total = counts.reduce((n, r) => n + r._count._all, 0),
+    completedCount =
+      counts.find((r) => r.status === "COMPLETED")?._count._all ?? 0,
+    activeCount =
+      counts.find((r) => r.status === "IN_PROGRESS")?._count._all ?? 0;
+  return {
+    ...profile,
+    bookings,
+    completedCount,
+    activeCount,
+    total,
+    page,
+    pages: Math.max(1, Math.ceil(total / 50)),
+  };
 }
 export async function approveDriver(id: string, input: unknown) {
   const actor = await requirePermission("DRIVER_REVIEW"),

@@ -130,8 +130,8 @@ export async function financialData(input: unknown = {}) {
               : { occurredAt: "desc" },
         { id: "asc" },
       ],
-      take: 25,
-      skip: (data.ledgerPage - 1) * 25,
+      take: 50,
+      skip: (data.ledgerPage - 1) * 50,
     }),
     db.financialTransaction.count({ where }),
     db.financialTransaction.groupBy({
@@ -143,7 +143,7 @@ export async function financialData(input: unknown = {}) {
   return {
     total,
     page: data.ledgerPage,
-    pages: Math.max(1, Math.ceil(total / 25)),
+    pages: Math.max(1, Math.ceil(total / 50)),
     items: rows.map((row) => ({ ...row, amount: row.amount.toFixed(2) })),
     totals: financeTotals(
       groups.map((g) => ({

@@ -18,7 +18,11 @@ export async function serviceConfig(input: unknown = {}) {
     .object({
       q: z.string().max(160).default(""),
       isActive: z.enum(["true", "false"]).optional(),
-      sort: z.enum(["newest", "oldest", "name"]).default("newest"),
+      sort: z
+        .enum(["newest", "oldest", "name", "displayOrder"])
+        .default("name"),
+      page: z.coerce.number().int().min(1).default(1),
+      equipmentPage: z.coerce.number().int().min(1).default(1),
     })
     .parse(input);
   const where = {
@@ -32,16 +36,36 @@ export async function serviceConfig(input: unknown = {}) {
       : undefined,
   };
   const orderBy =
-    f.sort === "name"
-      ? { nameEn: "asc" as const }
-      : f.sort === "oldest"
-        ? { createdAt: "asc" as const }
-        : { createdAt: "desc" as const };
-  const [services, transporters] = await Promise.all([
-    db.service.findMany({ where, orderBy }),
-    db.transporterType.findMany({ orderBy: { createdAt: "asc" } }),
+    f.sort === "displayOrder"
+      ? { code: "asc" as const }
+      : f.sort === "name"
+        ? { nameEn: "asc" as const }
+        : f.sort === "oldest"
+          ? { createdAt: "asc" as const }
+          : { createdAt: "desc" as const };
+  const [services, transporters, total, equipmentTotal] = await Promise.all([
+    db.service.findMany({
+      where,
+      orderBy: [orderBy, { id: "asc" }],
+      skip: (f.page - 1) * 50,
+      take: 50,
+    }),
+    db.transporterType.findMany({
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      skip: (f.equipmentPage - 1) * 50,
+      take: 50,
+    }),
+    db.service.count({ where }),
+    db.transporterType.count(),
   ]);
-  return { services, transporters };
+  return {
+    services,
+    transporters,
+    total,
+    equipmentTotal,
+    page: f.page,
+    equipmentPage: f.equipmentPage,
+  };
 }
 export async function configureService(id: string, input: unknown) {
   const actor = await requireOwner(),

@@ -1,3 +1,4 @@
+import { analyticsPeriod } from "../../lib/analytics-period";
 import { z } from "zod";
 import { localInstant, tbilisiDay } from "../business/time";
 export const reportSchema = z
@@ -6,6 +7,9 @@ export const reportSchema = z
       .enum([
         "today",
         "last7",
+        "last30",
+        "last3Months",
+        "last6Months",
         "currentMonth",
         "previousMonth",
         "currentYear",
@@ -66,6 +70,11 @@ export function reportFilters(input: unknown, now = new Date()) {
     data.to = iso(
       new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0)),
     );
+  }
+  if (["last30", "last3Months", "last6Months"].includes(data.preset)) {
+    const p = analyticsPeriod(data, now);
+    data.from = p.from;
+    data.to = p.to;
   }
   if (data.month && !data.year) data.year = Number(day.slice(0, 4));
   if (data.year) {

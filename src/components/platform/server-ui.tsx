@@ -1,3 +1,4 @@
+import {ListPagination} from "../management/list-pagination";
 import { BookingActions } from "@/components/business/booking-actions";
 import { cleanLegacyName } from "@/lib/driver-name";
 import Link from "next/link";
@@ -106,12 +107,15 @@ export function Pager({
   pages,
   params,
   language,
+  total,
 }: {
+  total?:number;
   language: Locale;
   page: number;
   pages: number;
   params: Record<string, string | undefined>;
 }) {
+  if(total!==undefined)return <ListPagination total={total} page={page} pages={pages} params={params} language={language}/>;
   const href = (value: number) => {
     const query = new URLSearchParams();
     for (const [key, item] of Object.entries(params))

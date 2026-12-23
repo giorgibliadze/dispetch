@@ -1,3 +1,4 @@
+import { TableToolbar } from "../management/table-toolbar";
 import { EditDialog } from "../management/edit-dialog";
 import { QueryControls } from "../management/query-controls";
 import { RecordCount, money, type Params } from "../management/table-tools";
@@ -116,41 +117,28 @@ export async function Pricing({
   return (
     <Panel title={t("fixedPrices")}>
       <p className="note">{t("tariffNotice")}</p>
-      <div className="mg-toolbar">
-        <RecordCount total={data.total} language={language} />
+      <RecordCount total={data.total} language={language} />
+      <TableToolbar>
+        <QueryControls
+          sorts={["priceAsc", "priceDesc"]}
+          params={params}
+          base="/management/prices"
+          language={language}
+          selects={[
+            {
+              name: "categoryId",
+              label: "vehicleCategories",
+              options: data.categories.map((r) => ({
+                value: r.id,
+                label: name(r),
+              })),
+            },
+          ]}
+        />
         <EditDialog title={t("addPrice")} language={language} create>
           {form(null)}
         </EditDialog>
-      </div>
-      <QueryControls
-        sorts={["newest", "oldest", "priceAsc", "priceDesc"]}
-        params={params}
-        base="/management/prices"
-        language={language}
-        selects={[
-          {
-            name: "serviceId",
-            options: data.services.map((r) => ({
-              value: r.id,
-              label: name(r),
-            })),
-          },
-          {
-            name: "categoryId",
-            options: data.categories.map((r) => ({
-              value: r.id,
-              label: name(r),
-            })),
-          },
-          {
-            name: "isActive",
-            options: [
-              { value: "true", label: t("active") },
-              { value: "false", label: t("inactive") },
-            ],
-          },
-        ]}
-      />
+      </TableToolbar>
       <div className="platform-table-wrap">
         <table>
           <thead>
@@ -230,6 +218,7 @@ export async function Pricing({
       </div>
       {!data.prices.length && <p className="empty">{t("empty")}</p>}
       <Pager
+        total={data.total}
         page={data.page}
         pages={data.pages}
         params={params}

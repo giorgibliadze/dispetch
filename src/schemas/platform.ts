@@ -230,6 +230,9 @@ export const periodFilters = z.object({
     .enum([
       "today",
       "last7",
+      "last30",
+      "last3Months",
+      "last6Months",
       "currentMonth",
       "previousMonth",
       "currentYear",

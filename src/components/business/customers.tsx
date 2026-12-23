@@ -1,3 +1,4 @@
+import { TableToolbar } from "../management/table-toolbar";
 import { EditDialog } from "../management/edit-dialog";
 import { QueryControls } from "../management/query-controls";
 import { RecordCount, ViewActions } from "../management/table-tools";
@@ -18,7 +19,7 @@ export async function Customers({
 }) {
   const t = translator(language);
   if (id) {
-    const row = await customerDetails(id);
+    const row = await customerDetails(id, params);
     return (
       <>
         <Panel title={`${row.firstName} ${row.lastName}`}>
@@ -64,6 +65,13 @@ export async function Customers({
             area="management"
             owner
           />
+          <Pager
+            params={params}
+            language={language}
+            page={Number(params.page) || 1}
+            total={row._count.bookings}
+            pages={Math.max(1, Math.ceil(row._count.bookings / 50))}
+          />
         </Panel>
       </>
     );
@@ -71,8 +79,13 @@ export async function Customers({
   const rows = await listCustomers(params);
   return (
     <Panel title={t("customers")}>
-      <div className="mg-toolbar">
-        <RecordCount total={rows.total} language={language} />
+      <RecordCount total={rows.total} language={language} />
+      <TableToolbar>
+        <QueryControls
+          base="/management/customers"
+          language={language}
+          params={params}
+        />
         <EditDialog title={t("addCustomer")} language={language} create>
           <ApiForm
             endpoint="/api/management/customers"
@@ -88,24 +101,8 @@ export async function Customers({
             ]}
           />
         </EditDialog>
-      </div>
-      <QueryControls
-        dates
-        base="/management/customers"
-        language={language}
-        params={params}
-        selects={[
-          {
-            name: "archived",
-            options: [
-              { value: "active", label: t("active") },
-              { value: "archived", label: t("archive") },
-              { value: "all", label: t("all") },
-            ],
-          },
-        ]}
-      />
-      <Exports language={language} dataset="customers" params={params} />
+        <Exports language={language} dataset="customers" params={params} />
+      </TableToolbar>
       <div className="platform-table-wrap">
         <table>
           <thead>
@@ -147,6 +144,7 @@ export async function Customers({
         </table>
       </div>
       <Pager
+        total={rows.total}
         language={language}
         page={rows.page}
         pages={rows.pages}

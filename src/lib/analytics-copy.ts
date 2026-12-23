@@ -1,0 +1,241 @@
+import type { Locale } from "./platform-i18n";
+const copy: Record<string, [string, string, string]> = {
+  chartHint: [
+    "Hover or focus a period to inspect exact amounts",
+    "ზუსტი თანხებისთვის მონიშნეთ პერიოდი",
+    "Наведите курсор или выберите период для точных сумм",
+  ],
+  apply: ["Apply", "გამოყენება", "Применить"],
+  totalBookings: ["Total bookings", "სულ ჯავშნები", "Всего заявок"],
+  bookingStatuses: [
+    "Booking status distribution",
+    "ჯავშნების განაწილება სტატუსით",
+    "Распределение заявок по статусам",
+  ],
+  previousPeriod: [
+    "Previous equivalent period",
+    "წინა თანაბარი პერიოდი",
+    "Предыдущий равный период",
+  ],
+  financialTrend: [
+    "Financial trend",
+    "ფინანსური დინამიკა",
+    "Финансовая динамика",
+  ],
+  bookingTrend: ["Booking trend", "ჯავშნების დინამიკა", "Динамика заявок"],
+  reportingDefinition: [
+    "Demand and status use creation dates; revenue uses completion dates. Statuses reflect current records, not historical transitions.",
+    "მოთხოვნა და სტატუსი ითვლება შექმნის, შემოსავალი — დასრულების თარიღით. სტატუსები ასახავს მიმდინარე ჩანაწერებს.",
+    "Спрос и статусы — по дате создания, выручка — по дате завершения. Статусы текущие, не исторические.",
+  ],
+  completionCohort: [
+    "Completion rate of requests created in this period",
+    "დასრულების მაჩვენებელი ამ პერიოდში შექმნილი მოთხოვნებისთვის",
+    "Доля завершённых среди созданных за период",
+  ],
+  commissionSplit: [
+    "Commission and calculated driver share",
+    "კომისია და მძღოლის დარიცხული წილი",
+    "Комиссия и расчётная доля водителя",
+  ],
+  shareNotice: [
+    "Calculated share is separate from actual payout settlement.",
+    "დარიცხული წილი განსხვავდება ფაქტობრივი ანგარიშსწორებისგან.",
+    "Расчётная доля не является фактической выплатой.",
+  ],
+  categoryRanking: [
+    "Vehicle category performance",
+    "ავტომობილის კატეგორიების შედეგები",
+    "Результаты категорий автомобилей",
+  ],
+  serviceRanking: [
+    "Service performance",
+    "სერვისების შედეგები",
+    "Результаты услуг",
+  ],
+  driverRanking: [
+    "Driver performance",
+    "მძღოლების შედეგები",
+    "Результаты водителей",
+  ],
+  bookingDemand: [
+    "Booking demand heatmap",
+    "მოთხოვნის ინტენსივობა",
+    "Тепловая карта спроса",
+  ],
+  createdDemand: [
+    "Booking creation time",
+    "ჯავშნის შექმნის დრო",
+    "Время создания заявки",
+  ],
+  scheduledDemand: [
+    "Scheduled service time",
+    "სერვისის დაგეგმილი დრო",
+    "Запланированное время услуги",
+  ],
+  customerActivity: [
+    "Customer activity",
+    "მომხმარებლების აქტივობა",
+    "Активность клиентов",
+  ],
+  newCustomers: ["New customers", "ახალი მომხმარებლები", "Новые клиенты"],
+  returningCustomers: [
+    "Returning customers",
+    "დაბრუნებული მომხმარებლები",
+    "Вернувшиеся клиенты",
+  ],
+  repeatRate: [
+    "Repeat customer rate",
+    "განმეორებითი მომხმარებლების წილი",
+    "Доля повторных клиентов",
+  ],
+  retentionRate: [
+    "Previous-period customer retention",
+    "წინა პერიოდის მომხმარებლების შენარჩუნება",
+    "Удержание клиентов предыдущего периода",
+  ],
+  knownCustomers: [
+    "Identified active customers",
+    "იდენტიფიცირებული აქტიური მომხმარებლები",
+    "Идентифицированные активные клиенты",
+  ],
+  unidentifiedBookings: [
+    "Bookings without a linked customer",
+    "დაუკავშირებელი მომხმარებლის ჯავშნები",
+    "Заявки без связанного клиента",
+  ],
+  activeDrivers: [
+    "Active drivers now",
+    "აქტიური მძღოლები ახლა",
+    "Активные водители сейчас",
+  ],
+  availableDrivers: [
+    "Available drivers now",
+    "ხელმისაწვდომი მძღოლები ახლა",
+    "Доступные водители сейчас",
+  ],
+  requests: ["Requests", "მოთხოვნები", "Заявки"],
+  gross: [
+    "Completed booking gross value",
+    "დასრულებული ჯავშნების ჯამური ღირებულება",
+    "Стоимость завершённых заявок",
+  ],
+  commission: [
+    "Company commission",
+    "კომპანიის საკომისიო",
+    "Комиссия компании",
+  ],
+  share: ["Driver share", "მძღოლის წილი", "Доля водителя"],
+  average: [
+    "Average completed booking value",
+    "დასრულებული ჯავშნის საშუალო ღირებულება",
+    "Средняя стоимость завершённой заявки",
+  ],
+  completed: ["Completed", "დასრულებული", "Завершено"],
+  ongoing: ["In progress", "მიმდინარე", "В работе"],
+  cancelled: ["Cancelled", "გაუქმებული", "Отменено"],
+  completionRate: [
+    "Completion rate",
+    "დასრულების მაჩვენებელი",
+    "Доля завершённых",
+  ],
+  cancellationRate: [
+    "Cancellation rate",
+    "გაუქმების მაჩვენებელი",
+    "Доля отменённых",
+  ],
+  financialDetails: [
+    "Detailed financial results",
+    "დეტალური ფინანსური შედეგები",
+    "Подробные финансовые результаты",
+  ],
+  dailyResults: ["Daily results", "დღიური შედეგები", "Результаты по дням"],
+  monthlyResults: [
+    "Monthly results",
+    "თვიური შედეგები",
+    "Результаты по месяцам",
+  ],
+  recognized: [
+    "Recognized booking revenue",
+    "აღიარებული ჯავშნის შემოსავალი",
+    "Признанная выручка заявок",
+  ],
+  value: ["Booking value", "ჯავშნის ღირებულება", "Стоимость заявок"],
+  percentage: ["Percentage", "პროცენტი", "Процент"],
+  assignmentMinutes: [
+    "Average assignment-to-completion (minutes)",
+    "დანიშვნიდან დასრულებამდე საშუალო დრო (წუთი)",
+    "Среднее от назначения до завершения (мин)",
+  ],
+  availableHours: [
+    "Available working hours",
+    "ხელმისაწვდომი სამუშაო საათები",
+    "Доступные рабочие часы",
+  ],
+  bookedHours: ["Booked hours", "დაჯავშნილი საათები", "Забронированные часы"],
+  utilization: ["Utilization", "დატვირთულობა", "Загрузка"],
+  noBaseline: [
+    "N/A — no reliable baseline",
+    "N/A — სანდო საბაზისო მონაცემების გარეშე",
+    "Н/Д — нет надёжной базы",
+  ],
+  historicalNotice: [
+    "Historical availability and working capacity are N/A when reliable snapshots are unavailable.",
+    "ისტორიული ხელმისაწვდომობა და სამუშაო მოცულობა N/A-ა სანდო ისტორიის არარსებობისას.",
+    "Историческая доступность и рабочие часы — Н/Д без надёжной истории.",
+  ],
+  unpricedNotice: [
+    "Completed bookings without a price are excluded from average value; no price has been invented.",
+    "უფასოდ მითითებული დასრულებული ჯავშნები საშუალოში არ შედის; ფასი არ არის გამოგონილი.",
+    "Завершённые заявки без цены исключены из среднего; цены не подставлялись.",
+  ],
+  missingSnapshots: [
+    "Completed bookings without a financial snapshot",
+    "დასრულებული ჯავშნები ფინანსური ჩანაწერის გარეშე",
+    "Завершённые заявки без финансового снимка",
+  ],
+  viewAll: ["View all", "ყველას ნახვა", "Показать все"],
+  rankSort: ["Ranking", "რანჟირება", "Рейтинг"],
+  count: ["Count", "რაოდენობა", "Количество"],
+  rankVolume: [
+    "Completed booking count",
+    "დასრულებული ჯავშნების რაოდენობა",
+    "Количество завершённых заявок",
+  ],
+  rankValue: [
+    "Completed booking value",
+    "დასრულებული ჯავშნების ღირებულება",
+    "Стоимость завершённых заявок",
+  ],
+  last30: ["Last 30 days", "ბოლო 30 დღე", "Последние 30 дней"],
+  last3Months: ["Last 3 months", "ბოლო 3 თვე", "Последние 3 месяца"],
+  last6Months: ["Last 6 months", "ბოლო 6 თვე", "Последние 6 месяцев"],
+  grain: ["Aggregation", "დაჯგუფება", "Группировка"],
+  auto: ["Automatic", "ავტომატური", "Автоматически"],
+  day: ["Daily", "დღიური", "По дням"],
+  week: ["Weekly", "კვირეული", "По неделям"],
+  month: ["Monthly", "თვიური", "По месяцам"],
+  removeFilter: ["Remove filter", "ფილტრის წაშლა", "Удалить фильтр"],
+  scopedFilter: ["Selected scope", "არჩეული სფერო", "Выбранная область"],
+  displayOrder: ["Display order", "ჩვენების რიგი", "Порядок отображения"],
+  exportAll: [
+    "Export all records",
+    "ყველა ჩანაწერის ექსპორტი",
+    "Экспорт всех записей",
+  ],
+  exportPeriod: [
+    "Export selected period",
+    "არჩეული პერიოდის ექსპორტი",
+    "Экспорт выбранного периода",
+  ],
+  low: ["Low", "დაბალი", "Мало"],
+  high: ["High", "მაღალი", "Много"],
+  emptyAnalytics: [
+    "No matching records in this period",
+    "ამ პერიოდში შესაბამისი ჩანაწერები არ არის",
+    "Нет записей за этот период",
+  ],
+};
+export function analyticsTranslation(key: string, locale: Locale) {
+  return copy[key]?.[locale === "en" ? 0 : locale === "ka" ? 1 : 2];
+}

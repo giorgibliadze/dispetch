@@ -1,3 +1,4 @@
+import { ListPagination } from "../management/list-pagination";
 import { EditDialog } from "../management/edit-dialog";
 import { QueryControls } from "../management/query-controls";
 import { RecordCount, type Params } from "../management/table-tools";
@@ -21,10 +22,20 @@ export async function Services({
       <Panel title={t("services")}>
         <QueryControls
           base="/management/services"
+          sorts={["name", "displayOrder"]}
+          selects={[
+            {
+              name: "isActive",
+              options: [
+                { value: "true", label: t("active") },
+                { value: "false", label: t("inactive") },
+              ],
+            },
+          ]}
           params={params}
           language={language}
         />
-        <RecordCount total={config.services.length} language={language} />
+        <RecordCount total={config.total} language={language} />
         <div className="platform-table-wrap">
           <table>
             <thead>
@@ -136,6 +147,14 @@ export async function Services({
             </tbody>
           </table>
         </div>
+        <ListPagination
+          params={params}
+          language={language}
+          base="/management/services"
+          total={config.total}
+          page={config.page}
+          pages={Math.max(1, Math.ceil(config.total / 50))}
+        />
       </Panel>
       {[...config.transporters, null].map((row, index) => (
         <Panel
@@ -177,6 +196,15 @@ export async function Services({
               ]}
             />
           </EditDialog>
+          <ListPagination
+            params={params}
+            language={language}
+            base="/management/services"
+            total={config.equipmentTotal}
+            page={config.equipmentPage}
+            pages={Math.max(1, Math.ceil(config.equipmentTotal / 50))}
+            pageKey="equipmentPage"
+          />
         </Panel>
       ))}
     </>

@@ -1,3 +1,4 @@
+import { TableToolbar } from "./table-toolbar";
 import { employeeTable } from "@/server/platform/employees";
 import { permissions } from "@/schemas/platform";
 import { translator, type Locale } from "@/lib/platform-i18n";
@@ -18,27 +19,28 @@ export async function EmployeeManagement({
     t = translator(language);
   return (
     <Panel title={t("employees")}>
-      <div className="mg-toolbar">
-        <RecordCount total={data.total} language={language} />
+      <RecordCount total={data.total} language={language} />
+      <TableToolbar>
+        <QueryControls
+          sorts={["name"]}
+          base="/management/users"
+          params={params}
+          language={language}
+          selects={[
+            {
+              name: "isActive",
+              label: "accountStatus",
+              options: [
+                { value: "true", label: t("active") },
+                { value: "false", label: t("inactive") },
+              ],
+            },
+          ]}
+        />
         <EditDialog title={t("addEmployee")} create language={language}>
           <AccountForm language={language} role="DISPATCHER" />
         </EditDialog>
-      </div>
-      <QueryControls
-        base="/management/users"
-        params={params}
-        language={language}
-        selects={[
-          {
-            name: "isActive",
-            label: "accountStatus",
-            options: [
-              { value: "true", label: t("active") },
-              { value: "false", label: t("inactive") },
-            ],
-          },
-        ]}
-      />
+      </TableToolbar>
       <div className="platform-table-wrap">
         <table>
           <thead>
@@ -156,6 +158,7 @@ export async function EmployeeManagement({
       </div>
       {!data.items.length && <p className="empty">{t("empty")}</p>}
       <Pager
+        total={data.total}
         language={language}
         params={params}
         page={data.page}

@@ -143,3 +143,17 @@ export const assignmentHistorySelect = {
   createdAt: true,
   actor: { select: { firstName: true, lastName: true } },
 } satisfies Prisma.BookingAssignmentHistorySelect;
+// Compact management lists deliberately omit contacts, addresses, documents and scheduling details.
+export const compactBookingSelect = {
+  id: true,
+  reference: true,
+  customerName: true,
+  manufacturer: true,
+  model: true,
+  vehicle: true,
+  vehicleCategory: { select: { nameKa: true, nameEn: true, nameRu: true } },
+  priceSnapshot: true,
+  priceCurrency: true,
+  status: true,
+  version: true,
+} satisfies Prisma.BookingSelect;

@@ -13,6 +13,7 @@ export const contactInput = z
   })
   .strict();
 export const contactQuery = z.object({
+  sort: z.enum(["newest", "oldest"]).default("newest"),
   q: z.string().trim().max(160).default(""),
   status: z.enum(["NEW", "READ", "ARCHIVED"]).optional(),
   page: z.coerce.number().int().min(1).default(1),
