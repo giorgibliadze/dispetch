@@ -1,14 +1,14 @@
+import { AnalyticsKpis } from "./kpi-overview";
 import { Badge } from "../platform/server-ui";
 import { LinkedRow } from "../management/linked-row";
 import { Prisma } from "@prisma/client";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { TrendingUp, TrendingDown, Minus, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import { analyticsData, type Dimension } from "@/server/analytics/data";
 import { translator, type Locale } from "@/lib/platform-i18n";
 import { gel, percent, statusKeys } from "@/lib/analytics-format";
-import { GlobalPeriodSelector } from "../management/global-period-selector";
 import { ListPagination } from "../management/list-pagination";
 import { FilterChips } from "../management/filter-chips";
 import { ManagedSelect } from "../ui/managed-select";
@@ -33,42 +33,6 @@ export function AnalyticsCard({
       <h2>{title}</h2>
       {children}
     </section>
-  );
-}
-export function MetricCard({
-  label,
-  value,
-  change,
-  comparison,
-  inverse = false,
-}: {
-  label: string;
-  value: string | number;
-  change: string | null;
-  comparison: string;
-  inverse?: boolean;
-}) {
-  const n = Number(change),
-    Icon =
-      change === null || n === 0 ? Minus : n > 0 ? TrendingUp : TrendingDown;
-  return (
-    <article className="analytics-metric">
-      <p>{label}</p>
-      <strong>{value}</strong>
-      <small
-        className={
-          change === null || n === 0
-            ? ""
-            : n > 0 !== inverse
-              ? "analytics-positive"
-              : "analytics-negative"
-        }
-      >
-        <Icon size={14} />
-        {change === null ? "N/A" : `${n > 0 ? "+" : ""}${change}%`}
-      </small>
-      <span>{comparison}</span>
-    </article>
   );
 }
 export function StatisticsTable({
@@ -147,8 +111,7 @@ export async function AnalyticsDashboard({
     t = translator(language),
     p = d.period,
     base = "/management/analytics",
-    format = (n: string | null) => gel(n, language),
-    comparison = `${t("previousPeriod")} · ${p.previousFrom} – ${p.previousTo}`;
+    format = (n: string | null) => gel(n, language);
   const href = (patch: Params = {}, completed = false) => {
     const q = new URLSearchParams({ archived: "all" });
     for (const [k, v] of Object.entries(d.filters))
@@ -366,61 +329,13 @@ export async function AnalyticsDashboard({
   );
   return (
     <div className="analytics-dashboard">
-      <div className="analytics-title">
-        <span className="sr-only">{t("period")}</span>
-        <GlobalPeriodSelector
-          params={params}
-          language={language}
-          base={base}
-          from={p.from}
-          to={p.to}
-        />
-      </div>
-      <p className="analytics-note">
-        {t("reportingDefinition")} {p.from} – {p.to} · Asia/Tbilisi
-      </p>
+      <AnalyticsKpis data={d} language={language} />
       <FilterChips
         base={base}
         params={params}
         language={language}
         exclude={["from", "to", "month", "year", "rankSort"]}
       />
-      <div className="analytics-kpis">
-        {(["gross", "commission", "completed", "average"] as const).map((k) => (
-          <MetricCard
-            key={k}
-            label={t(k)}
-            value={k === "completed" ? d.current[k] : format(d.current[k])}
-            change={d.changes[k]}
-            comparison={comparison}
-          />
-        ))}
-      </div>
-      <div className="analytics-secondary">
-        {(["requests", "completionRate", "cancellationRate"] as const).map(
-          (k) => (
-            <MetricCard
-              key={k}
-              label={t(k)}
-              value={k === "requests" ? d.current[k] : percent(d.current[k])}
-              change={d.changes[k]}
-              comparison={comparison}
-              inverse={k === "cancellationRate"}
-            />
-          ),
-        )}
-        {[
-          ["activeDrivers", d.availability.active],
-          ["availableDrivers", d.availability.available],
-          ["newCustomers", d.customers.summary.newCustomers],
-          ["returningCustomers", d.customers.summary.returning],
-        ].map(([k, v]) => (
-          <div key={k!} className="analytics-small-metric">
-            <span>{t(String(k))}</span>
-            <strong>{v ?? "N/A"}</strong>
-          </div>
-        ))}
-      </div>
       {(d.quality.unpricedCompleted > 0 ||
         d.quality.missingFinancialSnapshots > 0) && (
         <p className="analytics-note" role="status">

@@ -1,5 +1,50 @@
 import type { Locale } from "./platform-i18n";
 const copy: Record<string, [string, string, string]> = {
+  kpiOverview: [
+    "Executive overview",
+    "მთავარი მაჩვენებლები",
+    "Основные показатели",
+  ],
+  kpiSubtitle: [
+    "Performance, operations and customer activity at a glance.",
+    "შედეგები, ოპერაციები და მომხმარებლების აქტივობა ერთ სივრცეში.",
+    "Результаты, операции и активность клиентов в одном обзоре.",
+  ],
+  kpiOperationalOverview: [
+    "Operational overview",
+    "ოპერაციული მიმოხილვა",
+    "Обзор операций",
+  ],
+  kpiBookingPerformance: [
+    "Booking performance",
+    "ჯავშნების შედეგები",
+    "Результаты заявок",
+  ],
+  kpiDriversCustomers: [
+    "Drivers and customers",
+    "მძღოლები და მომხმარებლები",
+    "Водители и клиенты",
+  ],
+  kpiNoComparison: [
+    "No comparison available",
+    "შედარება მიუწვდომელია",
+    "Сравнение недоступно",
+  ],
+  kpiVsPrevious: [
+    "vs previous period",
+    "წინა პერიოდთან",
+    "к предыдущему периоду",
+  ],
+  kpiCalculationInfo: [
+    "Reporting definitions and comparison period",
+    "გაანგარიშების წესები და შედარების პერიოდი",
+    "Методика расчёта и период сравнения",
+  ],
+  kpiRecordedTrend: [
+    "Recorded period trend",
+    "პერიოდის რეალური დინამიკა",
+    "Фактическая динамика периода",
+  ],
   chartHint: [
     "Hover or focus a period to inspect exact amounts",
     "ზუსტი თანხებისთვის მონიშნეთ პერიოდი",

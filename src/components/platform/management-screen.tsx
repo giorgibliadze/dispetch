@@ -1,3 +1,4 @@
+import { AnalyticsHeaderControl } from "../analytics/kpi-overview";
 import "../management/records.css";
 import {
   BookingRecordDetails,
@@ -558,7 +559,18 @@ export async function ManagementScreen(
     );
   }
   return (
-    <Shell language={language} user={user} area="management" title={t(section)}>
+    <Shell
+      language={language}
+      user={user}
+      area="management"
+      title={t(section)}
+      description={section === "analytics" ? t("kpiSubtitle") : undefined}
+      action={
+        section === "analytics" ? (
+          <AnalyticsHeaderControl params={params} language={language} />
+        ) : undefined
+      }
+    >
       <div className="management-ui">{content}</div>
     </Shell>
   );

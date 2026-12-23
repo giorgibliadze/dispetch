@@ -15,7 +15,8 @@
     "scripts/test-management-improvements.ts",
     "scripts/test-booking-list.ts",
     "scripts/test-analytics.ts",
-    "scripts/test-record-drawers.ts"
+    "scripts/test-record-drawers.ts",
+    "scripts/test-kpi-visual.ts"
   ],
   "exclude": [
     "node_modules"

@@ -1,0 +1,574 @@
+/* Only the analytics intro and KPI overview; charts, tables and shared controls keep their styles. */
+.platform-main:has(.kpi-overview) > .intro {
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.platform-main:has(.kpi-overview) > .intro > div:first-child {
+  min-width: 0;
+  flex: 1;
+}
+.platform-main:has(.kpi-overview) > .intro p {
+  font-size: 0.82rem;
+  max-width: 640px;
+  margin-top: 5px;
+}
+.management-ui.analytics-header-period {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+  flex-shrink: 0;
+}
+.analytics-header-period .kpi-calendar {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.management-ui.analytics-header-period .mg-period-selector {
+  padding: 0;
+  margin: 0;
+  gap: 6px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  width: auto;
+}
+.analytics-header-period .mg-period-selector > label {
+  min-width: 0;
+  margin: 0;
+}
+.analytics-header-period .mg-period-selector input {
+  width: 138px;
+  max-width: 100%;
+  height: 36px;
+  min-height: 36px;
+  padding: 6px 8px;
+  font-size: 0.76rem;
+}
+.analytics-header-period .mg-period-selector .ui-select-trigger {
+  min-height: 36px;
+  height: 36px;
+  border: 0;
+  padding-left: 2px;
+  box-shadow: none;
+  background: transparent;
+  font-size: 0.8rem;
+}
+.analytics-header-period .mg-period-selector > button {
+  min-height: 34px;
+  padding: 6px 9px;
+  font-size: 0.74rem;
+}
+.management-ui .kpi-overview {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.kpi-report-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-timezone {
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+.kpi-info {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.kpi-info-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.kpi-info-button:hover,
+.kpi-info-button[aria-expanded="true"] {
+  background: var(--ui-hover);
+  color: var(--ui-text);
+}
+.kpi-explanation {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 20;
+  width: min(420px, calc(100vw - 56px));
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: var(--ui-menu-shadow);
+  font-size: 0.76rem;
+  line-height: 1.65;
+}
+.kpi-blue {
+  --kpi-accent: #2563eb;
+  --kpi-tint: #eff6ff;
+  --kpi-readable: var(--kpi-accent);
+}
+.kpi-green {
+  --kpi-accent: #059669;
+  --kpi-tint: #ecfdf5;
+  --kpi-readable: var(--kpi-accent);
+}
+.kpi-amber {
+  --kpi-accent: #d97706;
+  --kpi-tint: #fffbeb;
+  --kpi-readable: var(--kpi-accent);
+}
+.kpi-purple {
+  --kpi-accent: #7c3aed;
+  --kpi-tint: #f5f3ff;
+  --kpi-readable: var(--kpi-accent);
+}
+.kpi-red {
+  --kpi-accent: #dc2626;
+  --kpi-tint: #fef2f2;
+  --kpi-readable: var(--kpi-accent);
+}
+[data-theme="dark"] .kpi-blue {
+  --kpi-tint: #2563eb19;
+  --kpi-readable: #93c5fd;
+}
+[data-theme="dark"] .kpi-green {
+  --kpi-tint: #0596691f;
+  --kpi-readable: #6ee7b7;
+}
+[data-theme="dark"] .kpi-amber {
+  --kpi-tint: #d977061c;
+  --kpi-readable: #fcd34d;
+}
+[data-theme="dark"] .kpi-purple {
+  --kpi-tint: #7c3aed1f;
+  --kpi-readable: #c4b5fd;
+}
+[data-theme="dark"] .kpi-red {
+  --kpi-tint: #dc26261c;
+  --kpi-readable: #fca5a5;
+}
+.management-ui .kpi-overview .analytics-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.management-ui .kpi-overview .kpi-primary {
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--kpi-accent);
+  border-radius: 15px;
+  padding: 17px 18px 15px;
+  gap: 14px;
+  background: var(--ui-surface);
+  box-shadow: 0 1px 3px #0e1b2f05;
+  min-width: 0;
+  transition:
+    border-color 170ms ease,
+    box-shadow 170ms ease;
+  display: flex;
+  flex-direction: column;
+}
+.management-ui .kpi-overview .kpi-primary:hover {
+  box-shadow: 0 3px 10px #0e1b2f09;
+  border-inline-color: color-mix(in srgb, var(--kpi-accent) 30%, var(--line));
+}
+.kpi-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.management-ui .kpi-overview .kpi-card-top p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0;
+  min-height: 3em;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 11px;
+  background: var(--kpi-tint);
+  color: var(--kpi-readable);
+}
+.management-ui .kpi-overview .kpi-value {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: clamp(28px, 2vw, 32px);
+  font-weight: 750;
+  line-height: 1.2;
+  color: var(--kpi-readable);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.management-ui .kpi-overview .kpi-value small {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0;
+  color: inherit;
+}
+.kpi-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  min-height: 29px;
+}
+.kpi-trend {
+  font-size: 0.67rem;
+  line-height: 1.45;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  color: var(--muted);
+}
+.kpi-trend > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.kpi-trend > span:last-child {
+  color: var(--muted);
+  font-weight: 400;
+}
+.kpi-favorable > span:first-child {
+  color: #15803d;
+}
+.kpi-unfavorable > span:first-child {
+  color: #b91c1c;
+}
+[data-theme="dark"] .kpi-favorable > span:first-child {
+  color: #86efac;
+}
+[data-theme="dark"] .kpi-unfavorable > span:first-child {
+  color: #fca5a5;
+}
+.kpi-no-comparison {
+  display: block;
+  font-size: 0.69rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.kpi-sparkline {
+  width: 72px;
+  height: 26px;
+  flex: 0 0 72px;
+  color: var(--kpi-readable);
+  opacity: 0.8;
+}
+.management-ui .kpi-operations {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 16px 18px;
+  background: var(--ui-surface);
+  min-width: 0;
+}
+.management-ui .kpi-operations h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.kpi-activity {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--ui-selected);
+  color: var(--ui-focus);
+  flex-shrink: 0;
+}
+.kpi-operations-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.kpi-booking-group,
+.kpi-people-group {
+  min-width: 0;
+}
+.management-ui .kpi-operations h3 {
+  font-size: 0.72rem;
+  font-weight: 550;
+  color: var(--muted);
+  margin: 0 0 9px;
+}
+.kpi-booking-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.kpi-operational-block {
+  padding: 11px 12px;
+  background: var(--kpi-tint);
+  border-radius: 10px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.kpi-operational-block > span {
+  font-size: 0.73rem;
+  line-height: 1.45;
+  color: var(--muted);
+  min-height: 2.9em;
+}
+.kpi-operational-block > strong {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--kpi-readable);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-operational-block > .kpi-trend,
+.kpi-operational-block > div:last-child {
+  margin-top: auto;
+}
+.kpi-progress {
+  height: 4px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kpi-accent) 14%, var(--ui-surface));
+}
+.kpi-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--kpi-accent);
+  border-radius: inherit;
+}
+.kpi-people-group {
+  border-left: 1px solid var(--line);
+  padding-left: 20px;
+}
+.kpi-people-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+.kpi-person-metric {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.kpi-person-metric .kpi-icon {
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+  border-radius: 10px;
+}
+.kpi-person-metric > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kpi-person-metric > div > span {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.kpi-person-metric strong {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--kpi-readable);
+}
+@media (min-width: 1101px) and (max-width: 1350px) {
+  .management-ui .kpi-overview .kpi-primary {
+    padding: 15px 13px;
+  }
+  .kpi-card-top {
+    gap: 6px;
+  }
+  .kpi-icon {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+  .kpi-sparkline {
+    width: 54px;
+    flex-basis: 54px;
+  }
+}
+@media (max-width: 1100px) {
+  .management-ui .kpi-overview .analytics-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kpi-operations-layout {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .kpi-people-group {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 14px 0 0;
+  }
+  .kpi-people-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .analytics-header-period {
+    flex-wrap: wrap;
+  }
+  .platform-main:has(.kpi-overview) > .intro {
+    align-items: flex-start;
+  }
+}
+@media (max-width: 680px) {
+  .platform-main:has(.kpi-overview) > .intro {
+    gap: 12px;
+  }
+  .management-ui.analytics-header-period {
+    width: 100%;
+    padding: 7px 10px;
+  }
+  .management-ui.analytics-header-period .mg-period-selector {
+    flex: 1;
+  }
+  .analytics-header-period .mg-period-selector > label:first-child {
+    flex: 1 0 100%;
+  }
+  .analytics-header-period .mg-period-selector input {
+    width: 130px;
+  }
+  .analytics-header-period .kpi-calendar {
+    align-self: flex-start;
+    margin-top: 9px;
+  }
+  .management-ui .kpi-overview {
+    gap: 12px;
+  }
+  .management-ui .kpi-overview .analytics-kpis {
+    gap: 12px;
+  }
+  .management-ui .kpi-overview .kpi-primary {
+    padding: 13px 12px;
+    gap: 12px;
+    border-radius: 14px;
+  }
+  .kpi-card-top {
+    gap: 6px;
+  }
+  .kpi-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    border-radius: 9px;
+  }
+  .kpi-card-top .kpi-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+  .management-ui .kpi-overview .kpi-card-top p {
+    font-size: 12px;
+    min-height: 4.5em;
+  }
+  .management-ui .kpi-overview .kpi-value {
+    font-size: 24px;
+    gap: 4px;
+  }
+  .kpi-sparkline {
+    display: none;
+  }
+  .kpi-card-bottom {
+    min-height: 35px;
+  }
+  .management-ui .kpi-operations {
+    padding: 14px 12px;
+  }
+  .kpi-booking-metrics {
+    gap: 7px;
+  }
+  .kpi-operational-block {
+    padding: 10px 8px;
+  }
+  .kpi-operational-block > span {
+    font-size: 0.68rem;
+  }
+  .kpi-operational-block > strong {
+    font-size: 21px;
+  }
+  .kpi-operational-block .kpi-trend {
+    font-size: 0.62rem;
+  }
+  .kpi-people-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .kpi-timezone {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .management-ui .kpi-overview .kpi-primary {
+    transition: none;
+  }
+}
+.platform-main:has(.kpi-overview) > .intro {
+  flex-wrap: wrap;
+}
+.platform-main:has(.kpi-overview) > .intro > div:first-child {
+  flex: 1 1 260px;
+}
+.management-ui.analytics-header-period {
+  flex: 0 1 auto;
+}
+.kpi-explanation {
+  top: 100%;
+}
+.management-ui .kpi-overview .analytics-kpis {
+  grid-auto-rows: 1fr;
+}
+.kpi-card-bottom .kpi-trend {
+  flex-direction: column;
+  gap: 3px;
+}
+@media (max-width: 680px) {
+  .platform-main:has(.kpi-overview) > .intro > div:first-child {
+    flex: none;
+    width: 100%;
+  }
+}
+.management-ui.analytics-header-period {
+  flex-wrap: nowrap;
+}
+.management-ui.analytics-header-period .mg-period-selector {
+  flex: 1;
+  min-width: 0;
+}
+/* Small currency labels retain normal-text contrast while large figures carry the accent. */
+.management-ui .kpi-overview .kpi-value small {
+  color: var(--muted);
+}
