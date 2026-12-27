@@ -6,6 +6,7 @@ import { publicDriver } from "@/server/public-platform/catalog";
 import { AppError } from "@/server/platform/errors";
 import { locale } from "@/server/platform/locale";
 import { translator } from "@/lib/platform-i18n";
+import { heroCopy } from "@/lib/hero-copy";
 export default async function Page({
   params,
 }: {
@@ -21,7 +22,19 @@ export default async function Page({
     throw error;
   }
   return (
-    <Shell language={language} title={driver.publicDisplayName}>
+    <Shell
+      language={language}
+      title={driver.publicDisplayName}
+      banner={{
+        title: heroCopy(language)("driverPublicTitle"),
+        description: heroCopy(language)("driverPublicIntro"),
+        breadcrumbs: [
+          { label: t("home"), href: "/" },
+          { label: t("drivers"), href: "/drivers" },
+          { label: driver.publicDisplayName },
+        ],
+      }}
+    >
       <DriverCard driver={driver} language={language} />
       <section className="suite-card">
         <h2>{t("photos")}</h2>

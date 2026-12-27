@@ -1,8 +1,10 @@
+import { KeyRound, LogIn, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { Shell } from "./shell";
 import { ApiForm, fields, profileFields } from "./server-ui";
 import { locale } from "@/server/platform/locale";
 import { translator } from "@/lib/platform-i18n";
+import { heroCopy } from "@/lib/hero-copy";
 export async function AuthScreen({
   area,
   mode,
@@ -13,7 +15,8 @@ export async function AuthScreen({
   token?: string;
 }) {
   const language = await locale(),
-    t = translator(language);
+    t = translator(language),
+    Icon = mode === "login" ? LogIn : mode === "register" ? UserPlus : KeyRound;
   const names =
     mode === "register"
       ? [
@@ -32,9 +35,20 @@ export async function AuthScreen({
     <Shell
       language={language}
       title={t(mode === "login" && area === "management" ? "management" : mode)}
+      description={heroCopy(language)(`${mode}Intro`)}
+      banner={{
+        ...(area === "management" ? { variant: "compact" as const } : {}),
+        icon: <Icon size={22} strokeWidth={1.8} aria-hidden="true" />,
+      }}
     >
       <section className="doc-card platform-auth">
-        <h2>{t(mode)}</h2>
+        <h2
+          className={
+            mode === "login" && area === "management" ? undefined : "sr-only"
+          }
+        >
+          {t(mode)}
+        </h2>
         <ApiForm
           endpoint={
             "/api/auth/" +

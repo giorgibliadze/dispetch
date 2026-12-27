@@ -55,8 +55,7 @@
   margin-top: clamp(34px, 4vw, 54px);
   scroll-margin-top: 24px;
 }
-.eyebrow,
-.heroEyebrow {
+.eyebrow {
   display: block;
   color: var(--ui-focus);
   font-size: 0.7rem;
@@ -87,82 +86,11 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.textLink svg,
-.heroSecondary svg {
+.textLink svg {
   transition: transform var(--ui-motion) ease;
 }
-.textLink:hover svg,
-.heroSecondary:hover svg {
+.textLink:hover svg {
   transform: translateX(3px);
-}
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: var(--ui-panel-radius);
-  background: var(--nav);
-}
-.aboutHero {
-  min-height: 430px;
-  display: flex;
-  align-items: center;
-}
-.hero .heroPhoto {
-  z-index: -2;
-  object-position: 75% 60%;
-}
-.heroShade {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    90deg,
-    #101d30f5 0%,
-    #101d30d9 45%,
-    #101d3040 100%
-  );
-}
-.heroCopy {
-  width: min(100%, 700px);
-  padding: clamp(25px, 3.8vw, 52px);
-  color: #fff;
-}
-.heroCopy h2 {
-  font-size: clamp(1.65rem, 2.4vw, 2.35rem);
-  line-height: 1.4;
-  letter-spacing: -0.03em;
-  max-width: 24ch;
-  color: #fff;
-}
-.heroCopy p {
-  color: #e2e7ee;
-  margin-top: 16px;
-  max-width: 61ch;
-  line-height: 1.8;
-}
-.heroEyebrow {
-  color: var(--lime);
-  letter-spacing: 0.04em;
-}
-.heroCopy .actions {
-  margin-top: 24px;
-}
-.heroSecondary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 8px 0;
-}
-.heroCopy small {
-  display: block;
-  max-width: 58ch;
-  margin-top: 19px;
-  font-size: 0.7rem;
-  line-height: 1.8;
-  color: #d0dae8;
 }
 .split {
   display: grid;
@@ -180,8 +108,7 @@
   margin-top: 20px;
 }
 .storyPhoto,
-.servicePhoto,
-.contactHeroPhoto {
+.servicePhoto {
   position: relative;
   min-width: 0;
   overflow: hidden;
@@ -216,18 +143,6 @@
   font-size: 0.65rem;
   font-weight: 400;
   margin-bottom: 3px;
-}
-.photoLabel {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  padding: 5px 9px;
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius);
-  color: var(--muted);
-  background: var(--ui-surface);
-  font-size: 0.65rem;
-  line-height: 1.7;
 }
 .pair {
   display: grid;
@@ -464,22 +379,6 @@
 }
 .credits a {
   text-underline-offset: 3px;
-}
-.contactHero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 35px;
-  align-items: center;
-  padding: 30px;
-  border: 1px solid var(--line);
-  border-radius: var(--ui-panel-radius);
-  background: var(--ui-surface);
-}
-.contactHero h2 {
-  font-size: clamp(1.4rem, 2vw, 1.9rem);
-}
-.contactHeroPhoto {
-  height: 260px;
 }
 .contactCards {
   display: grid;
@@ -836,25 +735,12 @@
 @media (max-width: 780px) {
   .split,
   .pair,
-  .contactHero,
   .contactColumns,
   .faqSection {
     grid-template-columns: minmax(0, 1fr);
   }
   .split {
     gap: 22px;
-  }
-  .aboutHero {
-    min-height: 440px;
-  }
-  .heroShade {
-    background: #101d30db;
-  }
-  .heroCopy {
-    padding: 27px 23px;
-  }
-  .heroCopy h2 {
-    font-size: 1.75rem;
   }
   .storyPhoto {
     min-height: 0;
@@ -876,14 +762,6 @@
   }
   .service .prose {
     order: 1;
-  }
-  .contactHero {
-    padding: 24px;
-    gap: 23px;
-  }
-  .contactHeroPhoto {
-    height: auto;
-    aspect-ratio: 2/1;
   }
   .contactForm {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -932,12 +810,8 @@
   .contactCard p {
     margin-top: 6px;
   }
-  .contactHero,
   .card {
     padding: 20px;
-  }
-  .contactHeroPhoto {
-    aspect-ratio: 3/2;
   }
   .formActions button {
     width: 100%;
@@ -945,14 +819,6 @@
   .cta .actions,
   .cta .actions a {
     width: 100%;
-  }
-  .heroCopy .actions {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 7px;
-  }
-  .heroCopy h2 {
-    font-size: 1.6rem;
   }
   .steps li {
     display: grid;

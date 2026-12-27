@@ -117,7 +117,7 @@ export async function Pricing({
     />
   );
   return (
-    <Panel title={t("fixedPrices")}>
+    <Panel title={t("fixedPrices")} headingHidden>
       <p className="note">{t("tariffNotice")}</p>
       <RecordCount total={data.total} language={language} />
       <TableToolbar>

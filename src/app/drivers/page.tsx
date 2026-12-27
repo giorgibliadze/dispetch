@@ -11,6 +11,7 @@ import { categoryText } from "@/lib/public-types";
 import { availabilityValues } from "@/schemas/public-platform";
 import { locale } from "@/server/platform/locale";
 import { translator } from "@/lib/platform-i18n";
+import { heroCopy } from "@/lib/hero-copy";
 export default async function Page({
   searchParams,
 }: {
@@ -27,7 +28,11 @@ export default async function Page({
     publicServiceAreas(),
   ]);
   return (
-    <Shell language={language} title={t("drivers")}>
+    <Shell
+      language={language}
+      title={t("drivers")}
+      description={heroCopy(language)("driversIntro")}
+    >
       <form className="suite-toolbar platform-filters">
         <label>
           {t("q")}

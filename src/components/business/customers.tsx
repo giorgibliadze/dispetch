@@ -80,7 +80,7 @@ export async function Customers({
   }
   const rows = await listCustomers(params);
   return (
-    <Panel title={t("customers")}>
+    <Panel title={t("customers")} headingHidden>
       <RecordCount total={rows.total} language={language} />
       <TableToolbar>
         <QueryControls

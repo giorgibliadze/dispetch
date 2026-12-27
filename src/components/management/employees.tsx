@@ -20,7 +20,7 @@ export async function EmployeeManagement({
   const data = await employeeTable(params),
     t = translator(language);
   return (
-    <Panel title={t("employees")}>
+    <Panel title={t("employees")} headingHidden>
       <RecordCount total={data.total} language={language} />
       <TableToolbar>
         <QueryControls

@@ -8,6 +8,8 @@ import { NavLink } from "./nav-link";
 import { Preferences } from "./preferences";
 import { ApiForm } from "./api-form";
 import { WorkspaceFrame } from "./workspace-frame";
+import { HeroBanner, type HeroBannerProps } from "../hero/hero-banner";
+import { heroCopy } from "@/lib/hero-copy";
 export function Shell({
   children,
   language,
@@ -16,6 +18,8 @@ export function Shell({
   title,
   action,
   description,
+  hero,
+  banner,
 }: {
   children: ReactNode;
   language: Locale;
@@ -24,6 +28,10 @@ export function Shell({
   title: string;
   action?: ReactNode;
   description?: string;
+  /** Replaces the page banner entirely (the homepage slider). */
+  hero?: ReactNode;
+  /** Overrides for the default page banner: imagery, breadcrumbs, a richer heading. */
+  banner?: Partial<HeroBannerProps>;
 }) {
   const t = translator(language),
     r = referenceCopy(language),
@@ -151,17 +159,25 @@ export function Shell({
         </>
       }
     >
-      <section className="intro">
-        <div>
-          <div className="eyebrow">
-            <span className="online" />
-            {r("ფოთი — თბილისი")}
-          </div>
-          <h1>{title}</h1>
-          {description && <p>{description}</p>}
-        </div>
-        {action}
-      </section>
+      {hero ?? (
+        <HeroBanner
+          {...(area === "public" && banner?.variant !== "compact"
+            ? {
+                variant: "feature" as const,
+                size: "sm" as const,
+                breadcrumbs: [
+                  { label: t("home"), href: "/" },
+                  { label: title },
+                ],
+                breadcrumbLabel: heroCopy(language)("breadcrumb"),
+              }
+            : { variant: "compact" as const })}
+          title={title}
+          description={description}
+          actions={action}
+          {...banner}
+        />
+      )}
       {children}
       <section className="support" id="support">
         <div>

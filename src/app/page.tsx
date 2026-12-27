@@ -11,19 +11,103 @@ import { ManagedSelect } from "@/components/ui/managed-select";
 import { locale } from "@/server/platform/locale";
 import { translator } from "@/lib/platform-i18n";
 import { referenceCopy } from "@/lib/reference-copy";
+import Image from "next/image";
+import { HeroSlider } from "@/components/hero/hero-slider";
+import { GeorgiaMap } from "@/components/hero/georgia-map";
+import { heroCopy } from "@/lib/hero-copy";
+import kazbegiRoad from "../../public/images/hero/kazbegi-road.webp";
+import professionalTransfer from "../../public/images/hero/professional-transfer.webp";
+
+/** Slider photographs span the main content column. */
+const slideSizes =
+  "(max-width: 980px) 100vw, (max-width: 1788px) calc(100vw - 302px), 1486px";
 export default async function Home() {
   const language = await locale(),
     t = translator(language),
-    r = referenceCopy(language);
+    r = referenceCopy(language),
+    h = heroCopy(language);
   return (
     <Shell
       language={language}
       title={r("გადაზიდვები")}
-      description={r(
-        "განათავსეთ ავტომობილი და მიიღეთ შეთავაზებები მძღოლებისგან.",
-      )}
-      action={
-        <PublicBooking language={language} fields={fields(bookingFields)} />
+      hero={
+        <HeroSlider
+          heading={`GATDISPECH.GE — ${r("გადაზიდვები")}`}
+          labels={{
+            region: h("sliderLabel"),
+            slide: h("slide"),
+            slides: h("slides"),
+            previous: h("previous"),
+            next: h("next"),
+            pause: h("pause"),
+            play: h("play"),
+          }}
+          slides={[
+            {
+              id: "nationwide",
+              kind: "map",
+              title: h("nationwideTitle"),
+              description: h("nationwideBody"),
+              cta: { label: h("nationwideCta"), href: "/booking" },
+              visual: <GeorgiaMap language={language} title={h("mapTitle")} />,
+            },
+            {
+              id: "comfort",
+              kind: "photo",
+              title: h("comfortTitle"),
+              description: h("comfortBody"),
+              cta: { label: h("comfortCta"), href: "/about#our-services" },
+              visual: (
+                <Image
+                  src={kazbegiRoad}
+                  alt={h("comfortAlt")}
+                  fill
+                  placeholder="blur"
+                  sizes={slideSizes}
+                  style={{ objectPosition: "60% 70%" }}
+                />
+              ),
+            },
+            {
+              id: "transfer",
+              kind: "photo",
+              align: "end",
+              title: h("transferTitle"),
+              description: h("transferBody"),
+              cta: { label: h("transferCta"), href: "/booking" },
+              visual: (
+                <Image
+                  src={professionalTransfer}
+                  alt={h("transferAlt")}
+                  fill
+                  placeholder="blur"
+                  sizes={slideSizes}
+                  style={{ objectPosition: "30% 55%" }}
+                />
+              ),
+            },
+          ]}
+          credit={
+            <>
+              {h("photoCredit")}:{" "}
+              <a
+                href="https://unsplash.com/photos/a-car-driving-on-a-road-in-the-mountains-kl_eo34ypec"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Alexander Popovkin / Unsplash
+              </a>
+              {" · "}
+              <a
+                href="https://www.pexels.com/photo/professional-chauffeur-loading-luggage-into-sedan-36377043/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Lee Salem / Pexels
+              </a>
+            </>
+          }
+        />
       }
     >
       <section className="stats" id="stats">
@@ -58,11 +142,22 @@ export default async function Home() {
           <div className="board-title">
             <div>
               <h2>{r("გადაზიდვები")}</h2>
+              <p>
+                {r(
+                  "განათავსეთ ავტომობილი და მიიღეთ შეთავაზებები მძღოლებისგან.",
+                )}
+              </p>
               <p>0 {r("განცხადება")}</p>
             </div>
-            <button className="ghost" type="reset" form="public-filters">
-              {r("ფილტრების გასუფთავება")}
-            </button>
+            <div className="board-actions">
+              <button className="ghost" type="reset" form="public-filters">
+                {r("ფილტრების გასუფთავება")}
+              </button>
+              <PublicBooking
+                language={language}
+                fields={fields(bookingFields)}
+              />
+            </div>
           </div>
           <form
             id="public-filters"

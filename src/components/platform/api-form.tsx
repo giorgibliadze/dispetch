@@ -264,13 +264,16 @@ export function ApiForm({
 export function Panel({
   title,
   children,
+  headingHidden,
 }: {
   title: string;
   children: ReactNode;
+  /** Keeps the heading for assistive technology when the page banner already shows it. */
+  headingHidden?: boolean;
 }) {
   return (
     <section className="suite-card platform-panel">
-      <h2>{title}</h2>
+      <h2 className={headingHidden ? "sr-only" : undefined}>{title}</h2>
       {children}
     </section>
   );

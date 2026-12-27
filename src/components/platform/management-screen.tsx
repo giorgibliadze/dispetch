@@ -1,3 +1,4 @@
+import { sectionHero } from "../hero/section-hero";
 import { AnalyticsHeaderControl } from "../analytics/kpi-overview";
 import "../management/records.css";
 import {
@@ -220,7 +221,7 @@ export async function ManagementScreen(
         ].includes(k),
     );
     content = (
-      <Panel title={t("bookings")}>
+      <Panel title={t("bookings")} headingHidden>
         <div className="booking-list-toolbar">
           <BookingSearch language={language} params={params} />
           {user.role === "OWNER" && (
@@ -323,7 +324,7 @@ export async function ManagementScreen(
                 : r.nameEn,
         }));
     content = (
-      <Panel title={t("drivers")}>
+      <Panel title={t("drivers")} headingHidden>
         <RecordCount total={rows.total} language={language} />
         <TableToolbar>
           <QueryControls
@@ -569,7 +570,7 @@ export async function ManagementScreen(
   } else {
     const logs = await auditTable(params);
     content = (
-      <Panel title={t("audit")}>
+      <Panel title={t("audit")} headingHidden>
         <QueryControls
           params={params}
           language={language}
@@ -606,13 +607,17 @@ export async function ManagementScreen(
       </Panel>
     );
   }
+  const hero = sectionHero("management", section, id, language);
   return (
     <Shell
       language={language}
       user={user}
       area="management"
-      title={t(section)}
-      description={section === "analytics" ? t("kpiSubtitle") : undefined}
+      title={t(section === "prices" ? "fixedPrices" : section)}
+      description={
+        section === "analytics" ? t("kpiSubtitle") : hero.description
+      }
+      banner={{ icon: hero.icon }}
       action={
         section === "analytics" ? (
           <AnalyticsHeaderControl params={params} language={language} />

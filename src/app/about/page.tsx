@@ -63,40 +63,32 @@ export default async function Page() {
     t = translator(language),
     p = companyPageCopy(language);
   return (
-    <Shell language={language} title={t("about")}>
+    <Shell
+      language={language}
+      title={t("about")}
+      banner={{
+        size: "lg",
+        eyebrow: p("transportLabel"),
+        title: p("heroTitle"),
+        description: p("heroBody"),
+        note: p("requestNote"),
+        image: { src: carrier, alt: p("carrierAlt"), position: "75% 60%" },
+        actions: (
+          <>
+            <Link href="/booking" className="primary">
+              {t("bookTransport")}
+              <ArrowRight size={17} aria-hidden />
+            </Link>
+            <a className="hero-link" href="#how-we-work">
+              {p("exploreProcess")}
+              <ArrowRight size={16} aria-hidden />
+            </a>
+          </>
+        ),
+      }}
+    >
       <div className={styles.page} data-company-page="about">
         <CompanyStructuredData language={language} page="about" />
-        <section
-          className={`${styles.hero} ${styles.aboutHero}`}
-          aria-labelledby="about-hero"
-        >
-          <Image
-            src={carrier}
-            alt={p("carrierAlt")}
-            fill
-            preload
-            placeholder="blur"
-            sizes="(max-width: 980px) 100vw, (max-width: 1788px) calc(100vw - 302px), 1486px"
-            className={styles.heroPhoto}
-          />
-          <div className={styles.heroShade} />
-          <div className={styles.heroCopy}>
-            <span className={styles.heroEyebrow}>{p("transportLabel")}</span>
-            <h2 id="about-hero">{p("heroTitle")}</h2>
-            <p>{p("heroBody")}</p>
-            <div className={styles.actions}>
-              <Link href="/booking" className="primary">
-                {t("bookTransport")}
-                <ArrowRight size={17} aria-hidden />
-              </Link>
-              <a className={styles.heroSecondary} href="#how-we-work">
-                {p("exploreProcess")}
-                <ArrowRight size={16} aria-hidden />
-              </a>
-            </div>
-            <small>{p("requestNote")}</small>
-          </div>
-        </section>
         <section
           className={`${styles.section} ${styles.split}`}
           aria-labelledby="who-we-are"

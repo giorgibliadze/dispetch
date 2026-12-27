@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   Phone,
@@ -101,32 +100,31 @@ export default async function Page() {
     },
   ] as const;
   return (
-    <Shell language={language} title={t("contact")}>
+    <Shell
+      language={language}
+      title={t("contact")}
+      banner={{
+        size: "md",
+        eyebrow: p("contactLabel"),
+        title: p("contactHero"),
+        description: p("contactBody"),
+        image: {
+          src: support,
+          alt: p("supportAlt"),
+          position: "70% 40%",
+          label: p("illustrationLabel"),
+        },
+        actions: (
+          <a className="hero-link" href={info.phoneHref}>
+            <Phone size={17} aria-hidden />
+            {info.phone}
+            <ArrowRight size={16} aria-hidden />
+          </a>
+        ),
+      }}
+    >
       <div className={styles.page} data-company-page="contact">
         <CompanyStructuredData language={language} page="contact" />
-        <section className={styles.contactHero} aria-labelledby="contact-hero">
-          <div className={styles.prose}>
-            <span className={styles.eyebrow}>{p("contactLabel")}</span>
-            <h2 id="contact-hero">{p("contactHero")}</h2>
-            <p>{p("contactBody")}</p>
-            <a className={styles.textLink} href={info.phoneHref}>
-              <Phone size={17} aria-hidden />
-              {info.phone}
-              <ArrowRight size={16} aria-hidden />
-            </a>
-          </div>
-          <div className={styles.contactHeroPhoto}>
-            <Image
-              src={support}
-              alt={p("supportAlt")}
-              fill
-              preload
-              placeholder="blur"
-              sizes="(max-width: 780px) 100vw, 40vw"
-            />
-            <span className={styles.photoLabel}>{p("illustrationLabel")}</span>
-          </div>
-        </section>
         <section
           className={styles.contactCards}
           aria-label={t("contactDetails")}

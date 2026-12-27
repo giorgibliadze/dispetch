@@ -1,3 +1,4 @@
+import { sectionHero } from "../hero/section-hero";
 import { Schedule } from "@/components/business/schedule";
 import { Documents } from "@/components/business/documents";
 import { OwnPublicProfile } from "@/components/public/own-public-profile";
@@ -51,7 +52,7 @@ export async function DriverScreen(
     const profile = await ownProfile();
     content = (
       <>
-        <Panel title={t("profile")}>
+        <Panel title={t("profile")} headingHidden>
           <p>{user.email}</p>
           <Badge value={profile.approvalStatus} language={language} />
           <ApiForm
@@ -93,7 +94,7 @@ export async function DriverScreen(
           <p>{t("approvalNote")}</p>
           <p>{t("contactFollowup")}</p>
         </Panel>
-        <Panel title={t("bookings")}>
+        <Panel title={t("bookings")} headingHidden={section === "bookings"}>
           <Filters language={language} params={params} operational={false} />
           <BookingTable items={rows.items} language={language} area="driver" />
           <Pager
@@ -106,8 +107,16 @@ export async function DriverScreen(
       </>
     );
   }
+  const hero = sectionHero("driver", section, id, language);
   return (
-    <Shell language={language} user={user} area="driver" title={t(section)}>
+    <Shell
+      language={language}
+      user={user}
+      area="driver"
+      title={t(section)}
+      description={hero.description}
+      banner={{ icon: hero.icon }}
+    >
       {content}
     </Shell>
   );

@@ -18,10 +18,10 @@ export async function Services({
     t = translator(language);
   return (
     <>
-      <Panel title={t("services")}>
+      <Panel title={t("services")} headingHidden>
         <p>{t("servicesNotice")}</p>
       </Panel>
-      <Panel title={t("services")}>
+      <Panel title={t("services")} headingHidden>
         <QueryControls
           base="/management/services"
           sorts={["name", "displayOrder"]}
