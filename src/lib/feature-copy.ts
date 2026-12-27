@@ -367,6 +367,27 @@ const copy: Record<string, readonly [string, string, string]> = {
     "SVG содержит скрипты, стили, ссылки или другое недопустимое содержимое",
   ],
   // Google reviews
+  bookingContactSection: [
+    "Contact details",
+    "საკონტაქტო ინფორმაცია",
+    "Контактные данные",
+  ],
+  bookingIdentitySection: [
+    "Identity",
+    "პირადობის დადასტურება",
+    "Удостоверение личности",
+  ],
+  bookingVehicleSection: ["Vehicle", "ავტომობილი", "Автомобиль"],
+  bookingServiceSection: [
+    "Service details",
+    "მომსახურების დეტალები",
+    "Детали услуги",
+  ],
+  bookingExtraSection: [
+    "Additional information",
+    "დამატებითი ინფორმაცია",
+    "Дополнительная информация",
+  ],
   googleReviews: ["Google reviews", "Google შეფასებები", "Отзывы Google"],
   allReviews: ["See all reviews", "ყველა შეფასების ნახვა", "Все отзывы"],
   leaveReview: ["Leave us a review", "დაგვიტოვეთ შეფასება", "Оставьте отзыв"],

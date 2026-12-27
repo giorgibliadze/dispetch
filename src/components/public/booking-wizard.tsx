@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Check } from "lucide-react";
@@ -18,6 +18,7 @@ import { notifyDataChanged } from "@/lib/data-sync";
 import { tbilisiDay } from "@/server/business/time";
 import styles from "./business-booking.module.css";
 import "./booking-location.css";
+import "./booking-form.css";
 type Named = { id: string; nameKa: string; nameEn: string; nameRu: string };
 type Service = Named & {
   code: string;
@@ -71,6 +72,64 @@ const steps = [
   "summary",
   "stepSuccess",
 ];
+/** Calendar names, independent of the browser's locale data (Georgian is often missing). */
+const calendarNames = {
+  ka: {
+    weekdays: ["ორშ", "სამ", "ოთხ", "ხუთ", "პარ", "შაბ", "კვი"],
+    months: [
+      "იან",
+      "თებ",
+      "მარ",
+      "აპრ",
+      "მაი",
+      "ივნ",
+      "ივლ",
+      "აგვ",
+      "სექ",
+      "ოქტ",
+      "ნოე",
+      "დეკ",
+    ],
+  },
+  en: {
+    weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    months: [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ],
+  },
+  ru: {
+    weekdays: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+    months: [
+      "янв",
+      "фев",
+      "мар",
+      "апр",
+      "май",
+      "июн",
+      "июл",
+      "авг",
+      "сен",
+      "окт",
+      "ноя",
+      "дек",
+    ],
+  },
+} as const;
+/** Column of a calendar day in a Monday-first week. */
+function mondayIndex(day: string) {
+  return (new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7;
+}
 export type BookingAccount = {
   firstName: string;
   lastName: string;
@@ -407,11 +466,12 @@ export function BookingWizard({
     </div>
   );
   return (
-    <section
-      className={`booking-flow ${styles.flow}`}
-      aria-busy={busy || loading}
-    >
-      <ol className="booking-steps" aria-label={t("booking")}>
+    <section className="booking-flow" aria-busy={busy || loading}>
+      <ol
+        className="booking-steps"
+        aria-label={t("booking")}
+        style={{ "--booking-steps": steps.length } as CSSProperties}
+      >
         {steps.map((label, index) => (
           <li
             key={label}
@@ -440,7 +500,10 @@ export function BookingWizard({
             <>
               <div className="driver-grid category-grid">
                 {catalog.services.map((s) => (
-                  <label key={s.id} className="driver-card category-choice">
+                  <label
+                    key={s.id}
+                    className="driver-card category-choice service-choice"
+                  >
                     <input
                       type="radio"
                       name="serviceId"
@@ -726,27 +789,70 @@ export function BookingWizard({
                   }}
                 />
               </label>
-              <div className={styles.calendar}>
-                {days.map((day) => (
-                  <button
-                    type="button"
-                    key={day.date}
-                    className={`${styles.day} ${styles[day.state]}`}
-                    disabled={!day.slots.length}
-                    aria-pressed={date === day.date}
-                    onClick={() => {
-                      setDate(day.date);
-                      setTime("");
-                    }}
+              {days.length > 0 && (
+                <div className={styles.calendarPanel}>
+                  <div
+                    className={styles.calendar}
+                    role="group"
+                    aria-label={t("calendar")}
                   >
-                    {new Date(day.date + "T00:00:00Z").toLocaleDateString(
-                      language,
-                      { month: "short", day: "numeric", timeZone: "UTC" },
+                    {calendarNames[language].weekdays.map((name) => (
+                      <span
+                        key={name}
+                        className={styles.weekday}
+                        aria-hidden="true"
+                      >
+                        {name}
+                      </span>
+                    ))}
+                    {Array.from(
+                      { length: mondayIndex(days[0].date) },
+                      (_, i) => (
+                        <span key={"blank" + i} aria-hidden="true" />
+                      ),
                     )}
-                    <small>{t(day.state)}</small>
-                  </button>
-                ))}
-              </div>
+                    {days.map((day, index) => {
+                      const at = new Date(day.date + "T00:00:00Z"),
+                        number = at.getUTCDate(),
+                        names = calendarNames[language],
+                        month = names.months[at.getUTCMonth()],
+                        long = `${names.weekdays[mondayIndex(day.date)]}, ${number} ${month}`;
+                      return (
+                        <button
+                          type="button"
+                          key={day.date}
+                          className={`${styles.day} ${styles[day.state] ?? ""}`}
+                          disabled={!day.slots.length}
+                          aria-pressed={date === day.date}
+                          aria-current={
+                            day.date === tbilisiDay() ? "date" : undefined
+                          }
+                          aria-label={`${long} — ${t(day.state)}`}
+                          onClick={() => {
+                            setDate(day.date);
+                            setTime("");
+                          }}
+                        >
+                          {(index === 0 || number === 1) && (
+                            <small aria-hidden="true">{month}</small>
+                          )}
+                          <span aria-hidden="true">{number}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <ul className={styles.legend}>
+                    {(
+                      ["available", "partial", "occupied", "rest"] as const
+                    ).map((state) => (
+                      <li key={state}>
+                        <i className={styles[state]} aria-hidden="true" />
+                        {t(state)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <label>
                 {t("time")}
                 <ManagedSelect
@@ -764,7 +870,7 @@ export function BookingWizard({
               {!days.some((d) => d.slots.length) && <p>{t("noSlots")}</p>}
             </>
           ) : (
-            <div className="form-grid">
+            <div className="form-grid date-time-row">
               <label>
                 {t("transportationDate")}
                 <input
@@ -811,219 +917,240 @@ export function BookingWizard({
             void review();
           }}
         >
-          <div className="form-grid">
-            {field("firstName", "text", false, 80)}
-            {field("lastName", "text", false, 80)}
-            {field("customerPhone", "tel", false, 30)}
-            {field("customerEmail", "email", true, 254)}
-            {field("personalId", "text", false, 11)}
-            <label>
-              {t("IDENTITY_FRONT")}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                required={!identity}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file && file.size > 5 * 1024 * 1024) {
-                    setError("INVALID_IMAGE_SIZE");
-                    e.target.value = "";
-                    return;
-                  }
-                  setIdentity(file || null);
-                  setPreview(file ? URL.createObjectURL(file) : "");
-                }}
-              />
-            </label>
-            {preview && (
-              <Image
-                src={preview}
-                unoptimized
-                alt={t("preview")}
-                width={160}
-                height={110}
-                style={{ objectFit: "contain" }}
-              />
+          <fieldset className="booking-section">
+            <legend>{t("bookingContactSection")}</legend>
+            <div className="form-grid">
+              {field("firstName", "text", false, 80)}
+              {field("lastName", "text", false, 80)}
+              {field("customerPhone", "tel", false, 30)}
+              {field("customerEmail", "email", true, 254)}
+            </div>
+          </fieldset>
+          <fieldset className="booking-section">
+            <legend>{t("bookingIdentitySection")}</legend>
+            <div className="form-grid">
+              {field("personalId", "text", false, 11)}
+              <label>
+                {t("IDENTITY_FRONT")}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  required={!identity}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file && file.size > 5 * 1024 * 1024) {
+                      setError("INVALID_IMAGE_SIZE");
+                      e.target.value = "";
+                      return;
+                    }
+                    setIdentity(file || null);
+                    setPreview(file ? URL.createObjectURL(file) : "");
+                  }}
+                />
+              </label>
+              {preview && (
+                <Image
+                  src={preview}
+                  unoptimized
+                  alt={t("preview")}
+                  width={160}
+                  height={110}
+                  style={{ objectFit: "contain" }}
+                />
+              )}
+            </div>
+            <p className="note">{t("identityPurpose")}</p>
+            {catalog?.privacy ? (
+              <p className="note">
+                {catalog.privacy.notice} · {catalog.privacy.retentionDays}{" "}
+                {t("days")}
+              </p>
+            ) : (
+              <p role="alert">{t("RETENTION_NOT_CONFIGURED")}</p>
             )}
-            {service?.requiresVehicle && (
-              <>
+          </fieldset>
+          {service?.requiresVehicle && (
+            <fieldset className="booking-section">
+              <legend>{t("bookingVehicleSection")}</legend>
+              <div className="form-grid">
                 {field("manufacturer", "text", false, 80)}
                 {field("model", "text", false, 80)}
                 {field("productionYear", "number", true)}
-              </>
-            )}
-            {field("pickup")}
-            {field(
-              "destination",
-              "text",
-              !["TRANSPORT", "TOW", "DRIVER"].includes(service?.code || ""),
-            )}
-            {service?.requiresContainer &&
-              field("containerNumber", "text", false, 40)}
-            {service?.code === "FUEL" && (
-              <>
-                <label>
-                  {t("fuelType")}
-                  <ManagedSelect
-                    name="fuelType"
-                    required
-                    value={String(serviceDetails.fuelType || "")}
-                    onChange={(e) =>
-                      setServiceDetails({
-                        ...serviceDetails,
-                        fuelType: e.target.value,
-                      })
-                    }
-                  >
-                    <option value="">—</option>
-                    {["PETROL", "DIESEL"].map((v) => (
-                      <option value={v} key={v}>
-                        {t(v)}
-                      </option>
-                    ))}
-                  </ManagedSelect>
-                </label>
-                <label>
-                  {t("fuelLitres")}
-                  <input
-                    name="fuelLitres"
-                    type="number"
-                    required
-                    min={1}
-                    max={200}
-                    value={serviceDetails.fuelLitres || ""}
-                    onChange={(e) =>
-                      setServiceDetails({
-                        ...serviceDetails,
-                        fuelLitres: Number(e.target.value),
-                      })
-                    }
-                  />
-                </label>
-              </>
-            )}
-            {service?.code === "SOS" && (
-              <>
-                <label>
-                  {t("assistanceType")}
-                  <ManagedSelect
-                    required
-                    value={String(serviceDetails.assistanceType || "")}
-                    onChange={(e) =>
-                      setServiceDetails({
-                        ...serviceDetails,
-                        assistanceType: e.target.value,
-                      })
-                    }
-                  >
-                    <option value="">—</option>
-                    {["BATTERY", "FLAT_TIRE", "OTHER"].map((v) => (
-                      <option value={v} key={v}>
-                        {t(v)}
-                      </option>
-                    ))}
-                  </ManagedSelect>
-                </label>
-                <label>
-                  {t("incidentDescription")}
-                  <textarea
-                    required
-                    minLength={5}
-                    maxLength={1000}
-                    value={serviceDetails.incidentDescription || ""}
-                    onChange={(e) =>
-                      setServiceDetails({
-                        ...serviceDetails,
-                        incidentDescription: e.target.value,
-                      })
-                    }
-                  />
-                </label>
-              </>
-            )}
-            {service && ["TOW", "DRIVER"].includes(service.code) && (
-              <label>
-                {t(
-                  service.code === "TOW"
-                    ? "recoveryNote"
-                    : "driverInstructions",
-                )}
-                <textarea
-                  maxLength={1000}
-                  value={
-                    serviceDetails[
-                      service.code === "TOW"
-                        ? "recoveryNote"
-                        : "driverInstructions"
-                    ] || ""
-                  }
-                  onChange={(e) =>
-                    setServiceDetails({
-                      [service.code === "TOW"
-                        ? "recoveryNote"
-                        : "driverInstructions"]: e.target.value,
-                    })
-                  }
-                />
-              </label>
-            )}
-            {management && (
-              <label className="full">
-                {t("internalNotes")}
-                <textarea
-                  name="internalNotes"
-                  aria-label={t("internalNotes")}
-                  maxLength={4000}
-                  value={details.internalNotes}
-                  onChange={(e) =>
-                    setDetails({ ...details, internalNotes: e.target.value })
-                  }
-                />
-              </label>
-            )}
-            <label className="full">
-              {t("customerNote")}
-              <textarea
-                name="customerNote"
-                aria-label={t("customerNote")}
-                maxLength={2000}
-                value={details.customerNote}
-                onChange={(e) =>
-                  setDetails({ ...details, customerNote: e.target.value })
-                }
-              />
-            </label>
-            <label>
-              {t("photos")}
-              <input
-                type="file"
-                multiple
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => {
-                  const files = [...(e.target.files || [])];
-                  if (
-                    files.length > 4 ||
-                    files.some((f) => f.size > 5 * 1024 * 1024)
-                  ) {
-                    setError("imageError");
-                    e.target.value = "";
-                    return;
-                  }
-                  setPhotos(files);
-                }}
-              />
-            </label>
-          </div>
-          <p>{t("identityPurpose")}</p>
-          {catalog?.privacy ? (
-            <p>
-              {catalog.privacy.notice} · {catalog.privacy.retentionDays}{" "}
-              {t("days")}
-            </p>
-          ) : (
-            <p role="alert">{t("RETENTION_NOT_CONFIGURED")}</p>
+              </div>
+            </fieldset>
           )}
-          <label className="checkline">
+          <fieldset className="booking-section">
+            <legend>{t("bookingServiceSection")}</legend>
+            <div className="form-grid">
+              {field("pickup")}
+              {field(
+                "destination",
+                "text",
+                !["TRANSPORT", "TOW", "DRIVER"].includes(service?.code || ""),
+              )}
+              {service?.requiresContainer &&
+                field("containerNumber", "text", false, 40)}
+              {service?.code === "FUEL" && (
+                <>
+                  <label>
+                    {t("fuelType")}
+                    <ManagedSelect
+                      name="fuelType"
+                      required
+                      value={String(serviceDetails.fuelType || "")}
+                      onChange={(e) =>
+                        setServiceDetails({
+                          ...serviceDetails,
+                          fuelType: e.target.value,
+                        })
+                      }
+                    >
+                      <option value="">—</option>
+                      {["PETROL", "DIESEL"].map((v) => (
+                        <option value={v} key={v}>
+                          {t(v)}
+                        </option>
+                      ))}
+                    </ManagedSelect>
+                  </label>
+                  <label>
+                    {t("fuelLitres")}
+                    <input
+                      name="fuelLitres"
+                      type="number"
+                      required
+                      min={1}
+                      max={200}
+                      value={serviceDetails.fuelLitres || ""}
+                      onChange={(e) =>
+                        setServiceDetails({
+                          ...serviceDetails,
+                          fuelLitres: Number(e.target.value),
+                        })
+                      }
+                    />
+                  </label>
+                </>
+              )}
+              {service?.code === "SOS" && (
+                <>
+                  <label>
+                    {t("assistanceType")}
+                    <ManagedSelect
+                      required
+                      value={String(serviceDetails.assistanceType || "")}
+                      onChange={(e) =>
+                        setServiceDetails({
+                          ...serviceDetails,
+                          assistanceType: e.target.value,
+                        })
+                      }
+                    >
+                      <option value="">—</option>
+                      {["BATTERY", "FLAT_TIRE", "OTHER"].map((v) => (
+                        <option value={v} key={v}>
+                          {t(v)}
+                        </option>
+                      ))}
+                    </ManagedSelect>
+                  </label>
+                  <label>
+                    {t("incidentDescription")}
+                    <textarea
+                      required
+                      minLength={5}
+                      maxLength={1000}
+                      value={serviceDetails.incidentDescription || ""}
+                      onChange={(e) =>
+                        setServiceDetails({
+                          ...serviceDetails,
+                          incidentDescription: e.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                </>
+              )}
+              {service && ["TOW", "DRIVER"].includes(service.code) && (
+                <label>
+                  {t(
+                    service.code === "TOW"
+                      ? "recoveryNote"
+                      : "driverInstructions",
+                  )}
+                  <textarea
+                    maxLength={1000}
+                    value={
+                      serviceDetails[
+                        service.code === "TOW"
+                          ? "recoveryNote"
+                          : "driverInstructions"
+                      ] || ""
+                    }
+                    onChange={(e) =>
+                      setServiceDetails({
+                        [service.code === "TOW"
+                          ? "recoveryNote"
+                          : "driverInstructions"]: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              )}
+            </div>
+          </fieldset>
+          <fieldset className="booking-section">
+            <legend>{t("bookingExtraSection")}</legend>
+            <div className="form-grid">
+              {management && (
+                <label className="full">
+                  {t("internalNotes")}
+                  <textarea
+                    name="internalNotes"
+                    aria-label={t("internalNotes")}
+                    maxLength={4000}
+                    value={details.internalNotes}
+                    onChange={(e) =>
+                      setDetails({ ...details, internalNotes: e.target.value })
+                    }
+                  />
+                </label>
+              )}
+              <label className="full">
+                {t("customerNote")}
+                <textarea
+                  name="customerNote"
+                  aria-label={t("customerNote")}
+                  maxLength={2000}
+                  value={details.customerNote}
+                  onChange={(e) =>
+                    setDetails({ ...details, customerNote: e.target.value })
+                  }
+                />
+              </label>
+              <label>
+                {t("photos")}
+                <input
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    const files = [...(e.target.files || [])];
+                    if (
+                      files.length > 4 ||
+                      files.some((f) => f.size > 5 * 1024 * 1024)
+                    ) {
+                      setError("imageError");
+                      e.target.value = "";
+                      return;
+                    }
+                    setPhotos(files);
+                  }}
+                />
+              </label>
+            </div>
+          </fieldset>
+          <label className="checkline consent">
             <input
               type="checkbox"
               checked={privacy}

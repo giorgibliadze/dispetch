@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Truck } from "lucide-react";
+import { MapPin, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { PublicDriver } from "@/lib/public-types";
 import { categoryText } from "@/lib/public-types";
@@ -56,18 +56,32 @@ export function DriverCard({
             {t(driver.availability)}
           </span>
         </div>
-        <p>{driver.vehicleDescription}</p>
-        {driver.publicDescription && <p>{driver.publicDescription}</p>}
-        <p>
-          <strong>{t("supportedCategories")}: </strong>
-          {driver.categories
-            .map((row) => categoryText(row.category, "name", language))
-            .join(", ")}
-        </p>
+        {driver.vehicleDescription && (
+          <p className="driver-vehicle">
+            <Truck size={15} aria-hidden="true" />
+            {driver.vehicleDescription}
+          </p>
+        )}
+        {driver.publicDescription && (
+          <p className="driver-about">{driver.publicDescription}</p>
+        )}
+        <div className="driver-facts">
+          <span className="driver-fact-label">{t("supportedCategories")}</span>
+          <ul className="driver-chips">
+            {driver.categories.map((row) => (
+              <li key={row.category.id}>
+                {categoryText(row.category, "name", language)}
+              </li>
+            ))}
+          </ul>
+        </div>
         {driver.serviceAreas.length > 0 && (
-          <p>
-            <strong>{t("serviceAreas")}: </strong>
-            {driver.serviceAreas.join(", ")}
+          <p className="driver-areas">
+            <MapPin size={15} aria-hidden="true" />
+            <span>
+              <span className="driver-fact-label">{t("serviceAreas")}: </span>
+              {driver.serviceAreas.join(", ")}
+            </span>
           </p>
         )}
         <div className="suite-mobile-actions public-driver-actions">

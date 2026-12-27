@@ -22,7 +22,6 @@ const copy = {
     "საქართველოს რუკა ძირითადი ქალაქებით",
     "Карта Грузии с крупными городами",
   ],
-  photoCredit: ["Photos", "ფოტოები", "Фото"],
   bookingIntro: [
     "Choose a service, add the details and send your request.",
     "აირჩიეთ მომსახურება, მიუთითეთ დეტალები და გაგზავნეთ მოთხოვნა.",

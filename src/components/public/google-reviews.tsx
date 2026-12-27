@@ -28,7 +28,10 @@ export async function GoogleReviewsSection({ language }: { language: Locale }) {
       dateStyle: "medium",
     });
   return (
-    <section className="doc-card google-reviews" aria-labelledby="google-reviews-title">
+    <section
+      className="doc-card google-reviews"
+      aria-labelledby="google-reviews-title"
+    >
       <header className="gr-head">
         <div>
           <span className="gr-eyebrow">{t("googleReviews")}</span>
@@ -106,7 +109,9 @@ export async function GoogleReviewsSection({ language }: { language: Locale }) {
                   ) : (
                     <span>{review.relativeTime}</span>
                   )}
-                  {review.translated && <small>{t("translatedByGoogle")}</small>}
+                  {review.translated && (
+                    <small>{t("translatedByGoogle")}</small>
+                  )}
                 </footer>
               </article>
             </li>

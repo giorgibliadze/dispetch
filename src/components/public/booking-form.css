@@ -1,0 +1,396 @@
+/* Transport request form: step indicator, compact choice tiles, grouped details. */
+
+/* ---------- Step indicator: numbered circles joined by a progress line ---------- */
+.booking-flow .booking-steps {
+  display: grid;
+  grid-template-columns: repeat(var(--booking-steps, 7), minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 22px;
+  padding: 0;
+  container: booking-steps / inline-size;
+}
+.booking-flow .booking-steps > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  text-align: center;
+  /* Georgian words wrap between words, never mid-word. */
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.booking-flow .booking-steps > li::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  right: 50%;
+  left: -50%;
+  height: 2px;
+  background: var(--line);
+}
+.booking-flow .booking-steps > li:first-child::before {
+  display: none;
+}
+.booking-flow .booking-steps > li > span {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 0.74rem;
+}
+/* Completed steps: filled circle and line. */
+.booking-flow .booking-steps > li:has(~ li[aria-current="step"]) {
+  color: #3d4d63;
+}
+.booking-flow .booking-steps > li:has(~ li[aria-current="step"]) > span {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+.booking-flow .booking-steps > li:has(~ li[aria-current="step"])::before,
+.booking-flow .booking-steps > li[aria-current="step"]::before {
+  background: var(--primary);
+}
+.booking-flow .booking-steps > li[aria-current="step"] > span {
+  border-color: var(--primary);
+  background: var(--ui-selected, #fff4ec);
+  color: var(--primary);
+  box-shadow: 0 0 0 4px #d75a1326;
+}
+
+/* Too narrow for seven readable labels: circles only; the current step's
+   title is the heading right below the bar. */
+@container booking-steps (max-width: 849px) {
+  .booking-flow .booking-steps > li {
+    font-size: 0;
+    gap: 0;
+  }
+  .booking-flow .booking-steps > li > span {
+    font-size: 0.74rem;
+  }
+}
+
+/* ---------- Choice tiles (services, vehicle categories) ---------- */
+.booking-flow .driver-grid.category-grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+.booking-flow .category-choice {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+.booking-flow .category-choice:hover {
+  border-color: #f0b58c;
+  transform: translateY(-1px);
+}
+.booking-flow .category-choice:has(input:checked) {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 1px var(--primary),
+    0 8px 20px -12px #d75a1380;
+}
+.booking-flow .category-choice .driver-image {
+  aspect-ratio: 16 / 8;
+}
+.booking-flow .service-choice .driver-image img {
+  object-fit: cover;
+}
+.booking-flow .category-choice .driver-body {
+  padding: 10px 12px 12px;
+  overflow-wrap: break-word;
+}
+.booking-flow .category-choice .driver-body h3 {
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+.booking-flow .category-choice .driver-body p {
+  margin-top: 3px;
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+.booking-flow .category-choice > input[type="radio"] {
+  top: 8px;
+  right: 8px;
+}
+.booking-flow .category-grid + .form-grid,
+.booking-flow .category-grid + .modal-actions {
+  margin-top: 18px;
+}
+
+/* ---------- Option boxes (engine starts, vehicle drives, consent) ---------- */
+.booking-flow label.checkline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius, 8px);
+  background: #fff;
+  color: #2b3b52;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.booking-flow .form-grid > label.checkline {
+  align-self: end;
+  min-height: 46px;
+}
+/* Vehicle questions: the type selector spans the row, the two options sit side by side. */
+.booking-flow .form-grid:has(> label.checkline) > label:not(.checkline) {
+  grid-column: 1 / -1;
+}
+.booking-flow label.checkline:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--ui-selected, #fff4ec);
+}
+.booking-flow label.checkline:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.booking-flow label.checkline input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--primary);
+}
+.booking-flow label.checkline.consent {
+  margin-top: 16px;
+  align-items: flex-start;
+}
+.booking-flow label.checkline.consent input {
+  margin-top: 2px;
+}
+
+/* ---------- Request details: grouped sections ---------- */
+.booking-flow .booking-section {
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 14px 18px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.booking-flow .booking-section > legend {
+  padding: 0 6px;
+  margin-left: -6px;
+  color: #17253b;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.booking-flow .booking-section .form-grid {
+  gap: 14px 16px;
+}
+.booking-flow .booking-section .form-grid > label {
+  margin: 0;
+}
+.booking-flow .booking-section > .note {
+  margin-top: 12px;
+}
+.booking-flow .booking-section img {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f4f6fa;
+}
+
+/* File pickers */
+.booking-flow input[type="file"] {
+  padding: 7px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.booking-flow input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 12px;
+  border: 1px solid #f0c3a3;
+  border-radius: 7px;
+  background: var(--ui-selected, #fff4ec);
+  color: var(--primary);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.booking-flow input[type="file"]::file-selector-button:hover {
+  border-color: var(--primary);
+}
+
+/* ---------- Date and time fields: icon tile, larger value, whole field opens the picker ---------- */
+.booking-flow input[type="date"],
+.booking-flow input[type="time"] {
+  position: relative;
+  min-height: 52px;
+  padding: 0 40px 0 56px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background-color: #fff;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff1e7'/%3E%3Cg transform='translate(7 7) scale(.75)' fill='none' stroke='%23d75a13' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a8699' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position:
+    10px center,
+    right 14px center;
+  background-size:
+    32px 32px,
+    18px 18px;
+  color: var(--nav, #14243a);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.booking-flow input[type="time"] {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff1e7'/%3E%3Cg transform='translate(7 7) scale(.75)' fill='none' stroke='%23d75a13' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a8699' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.booking-flow input[type="date"]:hover,
+.booking-flow input[type="time"]:hover {
+  border-color: #e9b48f;
+}
+.booking-flow input[type="date"]:focus,
+.booking-flow input[type="time"]:focus {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow: 0 0 0 4px #d75a1324;
+}
+/* The native picker button covers the whole field, so a click anywhere opens it. */
+.booking-flow input[type="date"]::-webkit-calendar-picker-indicator,
+.booking-flow input[type="time"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.booking-flow input[type="date"]::-webkit-datetime-edit-text,
+.booking-flow input[type="time"]::-webkit-datetime-edit-text {
+  padding: 0 2px;
+  color: var(--muted);
+}
+.booking-flow input[type="date"]::-webkit-datetime-edit-day-field:focus,
+.booking-flow input[type="date"]::-webkit-datetime-edit-month-field:focus,
+.booking-flow input[type="date"]::-webkit-datetime-edit-year-field:focus,
+.booking-flow input[type="time"]::-webkit-datetime-edit-hour-field:focus,
+.booking-flow input[type="time"]::-webkit-datetime-edit-minute-field:focus {
+  border-radius: 4px;
+  background: var(--ui-selected, #fff1e7);
+  color: var(--primary);
+}
+[data-theme="dark"] .booking-flow input[type="date"],
+[data-theme="dark"] .booking-flow input[type="time"] {
+  border-color: var(--line);
+  background-color: var(--dark-input);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233a2a20'/%3E%3Cg transform='translate(7 7) scale(.75)' fill='none' stroke='%23f08a4b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a8699' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  color: inherit;
+  color-scheme: dark;
+}
+[data-theme="dark"] .booking-flow input[type="time"] {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233a2a20'/%3E%3Cg transform='translate(7 7) scale(.75)' fill='none' stroke='%23f08a4b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a8699' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Date and time always share one row; the date gets the wider column. */
+.booking-flow .form-grid.date-time-row {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+@media (max-width: 680px) {
+  .booking-flow .form-grid.date-time-row {
+    gap: 8px;
+  }
+  .booking-flow .date-time-row input[type="date"],
+  .booking-flow .date-time-row input[type="time"] {
+    min-height: 48px;
+    padding: 0 8px 0 42px;
+    background-position:
+      8px center,
+      right -40px center;
+    background-size:
+      28px 28px,
+      0 0;
+    font-size: 0.9rem;
+    letter-spacing: 0;
+  }
+  .booking-flow .date-time-row input::-webkit-datetime-edit-text {
+    padding: 0;
+  }
+}
+
+/* ---------- Driver choice: one card per row when the form is narrow (dialog) ---------- */
+.booking-flow .driver-grid:not(.category-grid) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+/* ---------- Dark theme ---------- */
+[data-theme="dark"] .booking-flow .booking-steps > li > span,
+[data-theme="dark"] .booking-flow label.checkline {
+  background: var(--dark-input);
+}
+[data-theme="dark"] .booking-flow label.checkline,
+[data-theme="dark"] .booking-flow .booking-section > legend,
+[data-theme="dark"]
+  .booking-flow
+  .booking-steps
+  > li:has(~ li[aria-current="step"]) {
+  color: inherit;
+}
+[data-theme="dark"] .booking-flow .booking-section img {
+  background: var(--dark-raised);
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 680px) {
+  .booking-flow .driver-grid.category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .booking-flow .booking-section {
+    padding: 12px 12px 14px;
+  }
+  /* Icon above the title so long Georgian words keep the full tile width. */
+  .booking-flow .category-choice .category-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .booking-flow .category-choice .driver-body h3 {
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 380px) {
+  .booking-flow .driver-grid.category-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -115,26 +115,6 @@ export default async function Home() {
               ),
             },
           ]}
-          credit={
-            <>
-              {h("photoCredit")}:{" "}
-              <a
-                href="https://www.pexels.com/photo/a-car-on-a-tow-truck-17429097/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Jonathan Reynaga / Pexels
-              </a>
-              {" · "}
-              <a
-                href="https://www.pexels.com/photo/positive-woman-using-smartphone-near-broken-automobile-in-countryside-during-car-travel-4173086/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Gustavo Fring / Pexels
-              </a>
-            </>
-          }
         />
       }
     >
