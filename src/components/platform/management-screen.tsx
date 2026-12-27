@@ -23,6 +23,8 @@ import { EmployeeManagement } from "../management/employees";
 import "../management/management.css";
 import { ManagementReport } from "../management/reports";
 import { EditDialog } from "../management/edit-dialog";
+import { ExpandableRow } from "../management/expandable-row";
+import { RowDetails, ExpandHeader, col } from "../management/row-details";
 import { RecordCount, ViewActions, queryHref } from "../management/table-tools";
 import { ManagementBookingForm } from "../management/booking-form";
 import { publicServices } from "@/server/business/catalog";
@@ -458,56 +460,90 @@ export async function ManagementScreen(
               <table>
                 <thead>
                   <tr>
-                    {[
-                      "occurredAt",
-                      "type",
-                      "reference",
-                      "drivers",
-                      "amount",
-                      "paymentStatus",
-                      "note",
-                    ].map((key) => (
-                      <th key={key}>{t(key)}</th>
-                    ))}
+                    <th>{t("occurredAt")}</th>
+                    <th className={col("md")}>{t("type")}</th>
+                    <th className={col("lg")}>{t("reference")}</th>
+                    <th className={col("lg")}>{t("drivers")}</th>
+                    <th className="numeric">{t("amount")}</th>
+                    <th className={col("sm")}>{t("paymentStatus")}</th>
+                    <ExpandHeader label={t("details")} />
                   </tr>
                 </thead>
                 <tbody>
-                  {data.items.map((row) => (
-                    <tr key={row.id}>
-                      <td>{date(row.occurredAt, language)}</td>
-                      <td>{t(row.type)}</td>
-                      <td>{row.booking?.reference || "—"}</td>
-                      <td>
-                        {row.driver?.user
-                          ? `${row.driver.user.firstName} ${row.driver.user.lastName}`
-                          : cleanLegacyName(row.driver?.legacyName || "") ||
-                            "—"}
-                      </td>
-                      <td>
-                        {row.amount} {row.currency}
-                      </td>
-                      <td>
-                        <span className="tag">{t(row.paymentStatus)}</span>
-                        <EditDialog title={t("edit")} language={language}>
-                          <ApiForm
-                            endpoint={`/api/management/finance/${row.id}`}
-                            method="PATCH"
-                            language={language}
-                            confirmation
-                            hidden={{ confirmed: true }}
-                            fields={[
+                  {data.items.map((row) => {
+                    const driver = row.driver?.user
+                        ? `${row.driver.user.firstName} ${row.driver.user.lastName}`
+                        : cleanLegacyName(row.driver?.legacyName || "") || "—",
+                      status = (
+                        <>
+                          <span className="tag">{t(row.paymentStatus)}</span>
+                          <EditDialog title={t("edit")} language={language}>
+                            <ApiForm
+                              endpoint={`/api/management/finance/${row.id}`}
+                              method="PATCH"
+                              language={language}
+                              confirmation
+                              hidden={{ confirmed: true }}
+                              fields={[
+                                {
+                                  name: "paymentStatus",
+                                  value: row.paymentStatus,
+                                  options: choices(
+                                    ["UNPAID", "PAID"],
+                                    language,
+                                  ),
+                                },
+                              ]}
+                            />
+                          </EditDialog>
+                        </>
+                      );
+                    return (
+                      <ExpandableRow
+                        key={row.id}
+                        colSpan={7}
+                        label={t("details")}
+                        details={
+                          <RowDetails
+                            items={[
                               {
-                                name: "paymentStatus",
-                                value: row.paymentStatus,
-                                options: choices(["UNPAID", "PAID"], language),
+                                label: t("type"),
+                                value: t(row.type),
+                                level: "md",
                               },
+                              {
+                                label: t("reference"),
+                                value: row.booking?.reference || "—",
+                                level: "lg",
+                              },
+                              {
+                                label: t("drivers"),
+                                value: driver,
+                                level: "lg",
+                              },
+                              {
+                                label: t("paymentStatus"),
+                                value: status,
+                                level: "sm",
+                              },
+                              { label: t("note"), value: row.note || "—" },
                             ]}
                           />
-                        </EditDialog>
-                      </td>
-                      <td>{row.note}</td>
-                    </tr>
-                  ))}
+                        }
+                      >
+                        <td>{date(row.occurredAt, language)}</td>
+                        <td className={col("md")}>{t(row.type)}</td>
+                        <td className={col("lg")}>
+                          {row.booking?.reference || "—"}
+                        </td>
+                        <td className={col("lg")}>{driver}</td>
+                        <td className="numeric">
+                          {row.amount} {row.currency}
+                        </td>
+                        <td className={col("sm")}>{status}</td>
+                      </ExpandableRow>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

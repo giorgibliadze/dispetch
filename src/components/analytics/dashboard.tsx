@@ -1,6 +1,13 @@
 import { AnalyticsKpis } from "./kpi-overview";
 import { Badge } from "../platform/server-ui";
-import { LinkedRow } from "../management/linked-row";
+import { ExpandableRow } from "../management/expandable-row";
+import {
+  RowDetails,
+  ExpandHeader,
+  col,
+  type DisclosureLevel,
+  type Breakpoint,
+} from "../management/row-details";
 import { Prisma } from "@prisma/client";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -39,10 +46,17 @@ export function StatisticsTable({
   headers,
   children,
   footer,
+  hide = [],
+  expand,
+  expandLabel = "",
 }: {
   headers: ReactNode[];
   children: ReactNode;
   footer?: ReactNode;
+  // Per column: width at which the column moves into the row's detail view.
+  hide?: (Breakpoint | undefined)[];
+  expand?: DisclosureLevel;
+  expandLabel?: string;
 }) {
   return (
     <div className="platform-table-wrap analytics-statistics">
@@ -50,10 +64,11 @@ export function StatisticsTable({
         <thead>
           <tr>
             {headers.map((h, i) => (
-              <th key={i} className={i ? "numeric" : ""}>
+              <th key={i} className={col(hide[i], i ? "numeric" : "")}>
                 {h}
               </th>
             ))}
+            {expand && <ExpandHeader label={expandLabel} level={expand} />}
           </tr>
         </thead>
         <tbody>{children}</tbody>
@@ -178,49 +193,115 @@ export async function AnalyticsDashboard({
           t("requests"),
           sortHeader("completed", "count"),
           t("ongoing"),
-          t("cancelled"),
           t("completionRate"),
-          t("cancellationRate"),
           sortHeader("gross", "value"),
-          t("commission"),
-          t("share"),
-          t("average"),
-          ...(kind === "drivers"
-            ? [
-                t("assignmentMinutes"),
-                t("availableHours"),
-                t("bookedHours"),
-                t("utilization"),
-              ]
-            : []),
         ]}
+        hide={[undefined, undefined, "sm", "md", "md", "md"]}
+        expand="always"
+        expandLabel={t("details")}
         footer={
-          <tr>
+          <ExpandableRow
+            colSpan={7}
+            label={t("details")}
+            details={
+              <RowDetails
+                items={[
+                  {
+                    label: t("completed"),
+                    value: rows[0]?.totalCompleted ?? 0,
+                    level: "sm",
+                  },
+                  {
+                    label: t("ongoing"),
+                    value: rows[0]?.totalOngoing ?? 0,
+                    level: "md",
+                  },
+                  {
+                    label: t("gross"),
+                    value: format(rows[0]?.totalGross ?? "0"),
+                    level: "md",
+                  },
+                  {
+                    label: t("cancelled"),
+                    value: rows[0]?.totalCancelled ?? 0,
+                  },
+                  {
+                    label: t("commission"),
+                    value: format(rows[0]?.totalCommission ?? "0"),
+                  },
+                  {
+                    label: t("share"),
+                    value: format(rows[0]?.totalShare ?? "0"),
+                  },
+                ]}
+              />
+            }
+          >
             <th>{t("total")}</th>
-            {[
-              rows[0]?.totalRequests ?? 0,
-              rows[0]?.totalCompleted ?? 0,
-              rows[0]?.totalOngoing ?? 0,
-              rows[0]?.totalCancelled ?? 0,
-              "—",
-              "—",
-              format(rows[0]?.totalGross ?? "0"),
-              format(rows[0]?.totalCommission ?? "0"),
-              format(rows[0]?.totalShare ?? "0"),
-              "—",
-              ...(kind === "drivers" ? ["—", "—", "—", "—"] : []),
-            ].map((v, i) => (
-              <td key={i} className="numeric">
-                {v}
-              </td>
-            ))}
-          </tr>
+            <td className="numeric">{rows[0]?.totalRequests ?? 0}</td>
+            <td className={col("sm", "numeric")}>
+              {rows[0]?.totalCompleted ?? 0}
+            </td>
+            <td className={col("md", "numeric")}>
+              {rows[0]?.totalOngoing ?? 0}
+            </td>
+            <td className={col("md", "numeric")}>—</td>
+            <td className={col("md", "numeric")}>
+              {format(rows[0]?.totalGross ?? "0")}
+            </td>
+          </ExpandableRow>
         }
       >
         {rows.map((r) => {
           const hours = d.hours.find((h) => h.id === r.id);
           return (
-            <tr key={r.id}>
+            <ExpandableRow
+              key={r.id}
+              colSpan={7}
+              label={t("details")}
+              details={
+                <RowDetails
+                  items={[
+                    { label: t("completed"), value: r.completed, level: "sm" },
+                    { label: t("ongoing"), value: r.ongoing, level: "md" },
+                    {
+                      label: t("completionRate"),
+                      value: percent(r.completionRate),
+                      level: "md",
+                    },
+                    { label: t("gross"), value: format(r.gross), level: "md" },
+                    { label: t("cancelled"), value: r.cancelled },
+                    {
+                      label: t("cancellationRate"),
+                      value: percent(r.cancellationRate),
+                    },
+                    { label: t("commission"), value: format(r.commission) },
+                    { label: t("share"), value: format(r.share) },
+                    { label: t("average"), value: format(r.average) },
+                    ...(kind === "drivers"
+                      ? [
+                          {
+                            label: t("assignmentMinutes"),
+                            value: r.assignmentMinutes ?? "N/A",
+                          },
+                          {
+                            label: t("availableHours"),
+                            value: hours?.availableHours ?? "N/A",
+                          },
+                          {
+                            label: t("bookedHours"),
+                            value: hours?.bookedHours ?? "N/A",
+                          },
+                          {
+                            label: t("utilization"),
+                            value: percent(hours?.utilization ?? null),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              }
+            >
               <td>
                 <Link href={dimensionHref(kind, r.id)}>
                   {
@@ -242,31 +323,14 @@ export async function AnalyticsDashboard({
                   </Link>
                 )}
               </td>
-              {[
-                r.requests,
-                r.completed,
-                r.ongoing,
-                r.cancelled,
-                percent(r.completionRate),
-                percent(r.cancellationRate),
-                format(r.gross),
-                format(r.commission),
-                format(r.share),
-                format(r.average),
-                ...(kind === "drivers"
-                  ? [
-                      r.assignmentMinutes ?? "N/A",
-                      hours?.availableHours ?? "N/A",
-                      hours?.bookedHours ?? "N/A",
-                      percent(hours?.utilization ?? null),
-                    ]
-                  : []),
-              ].map((v, i) => (
-                <td key={i} className="numeric">
-                  {v}
-                </td>
-              ))}
-            </tr>
+              <td className="numeric">{r.requests}</td>
+              <td className={col("sm", "numeric")}>{r.completed}</td>
+              <td className={col("md", "numeric")}>{r.ongoing}</td>
+              <td className={col("md", "numeric")}>
+                {percent(r.completionRate)}
+              </td>
+              <td className={col("md", "numeric")}>{format(r.gross)}</td>
+            </ExpandableRow>
           );
         })}
       </StatisticsTable>
@@ -277,7 +341,13 @@ export async function AnalyticsDashboard({
       )}
     </>
   );
-  const statusTotal = d.statuses.reduce((n, r) => n + r.count, 0);
+  const statusTotal = d.statuses.reduce((n, r) => n + r.count, 0),
+    statusValue = d.statuses
+      .reduce((n, r) => n.add(r.value), new Prisma.Decimal(0))
+      .toFixed(2),
+    statusRecognized = d.statuses
+      .reduce((n, r) => n.add(r.recognized), new Prisma.Decimal(0))
+      .toFixed(2);
   const financeTable = (rows: typeof d.daily, key: string) => (
     <>
       <StatisticsTable
@@ -289,25 +359,67 @@ export async function AnalyticsDashboard({
           t("share"),
           t("average"),
         ]}
+        hide={[undefined, undefined, "sm", "md", "md", "md"]}
+        expand="md"
+        expandLabel={t("details")}
         footer={
-          <tr>
+          <ExpandableRow
+            colSpan={7}
+            level="md"
+            label={t("details")}
+            details={
+              <RowDetails
+                items={[
+                  {
+                    label: t("gross"),
+                    value: format(d.current.gross),
+                    level: "sm" as const,
+                  },
+                  ...(["commission", "share", "average"] as const).map((k) => ({
+                    label: t(k),
+                    value: format(d.current[k]),
+                    level: "md" as const,
+                  })),
+                ]}
+              />
+            }
+          >
             <th>{t("total")}</th>
             <td className="numeric">{d.current.completed}</td>
-            {[
-              d.current.gross,
-              d.current.commission,
-              d.current.share,
-              d.current.average,
-            ].map((v, i) => (
-              <td key={i} className="numeric">
-                {format(v)}
-              </td>
-            ))}
-          </tr>
+            <td className={col("sm", "numeric")}>{format(d.current.gross)}</td>
+            {[d.current.commission, d.current.share, d.current.average].map(
+              (v, i) => (
+                <td key={i} className={col("md", "numeric")}>
+                  {format(v)}
+                </td>
+              ),
+            )}
+          </ExpandableRow>
         }
       >
         {rows.map((r) => (
-          <tr key={r.period}>
+          <ExpandableRow
+            key={r.period}
+            colSpan={7}
+            level="md"
+            label={t("details")}
+            details={
+              <RowDetails
+                items={[
+                  {
+                    label: t("gross"),
+                    value: format(r.gross),
+                    level: "sm" as const,
+                  },
+                  ...(["commission", "share", "average"] as const).map((k) => ({
+                    label: t(k),
+                    value: format(r[k]),
+                    level: "md" as const,
+                  })),
+                ]}
+              />
+            }
+          >
             <td>
               <Link
                 href={href({ completedFrom: r.from, completedTo: r.to }, true)}
@@ -316,12 +428,13 @@ export async function AnalyticsDashboard({
               </Link>
             </td>
             <td className="numeric">{r.completed}</td>
-            {[r.gross, r.commission, r.share, r.average].map((v, i) => (
-              <td key={i} className="numeric">
+            <td className={col("sm", "numeric")}>{format(r.gross)}</td>
+            {[r.commission, r.share, r.average].map((v, i) => (
+              <td key={i} className={col("md", "numeric")}>
                 {format(v)}
               </td>
             ))}
-          </tr>
+          </ExpandableRow>
         ))}
       </StatisticsTable>
       {pagination(rows, key, d.filters[key as "dailyPage"])}
@@ -394,50 +507,98 @@ export async function AnalyticsDashboard({
             t("value"),
             t("recognized"),
           ]}
+          hide={[undefined, undefined, "sm", "md", "md"]}
+          expand="md"
+          expandLabel={t("details")}
           footer={
-            <tr>
+            <ExpandableRow
+              colSpan={6}
+              level="md"
+              label={t("details")}
+              details={
+                <RowDetails
+                  items={[
+                    {
+                      label: t("percentage"),
+                      value: statusTotal ? "100%" : "0%",
+                      level: "sm",
+                    },
+                    {
+                      label: t("value"),
+                      value: format(statusValue),
+                      level: "md",
+                    },
+                    {
+                      label: t("recognized"),
+                      value: format(statusRecognized),
+                      level: "md",
+                    },
+                  ]}
+                />
+              }
+            >
               <th>{t("total")}</th>
               <td className="numeric">{statusTotal}</td>
-              <td className="numeric">{statusTotal ? "100%" : "0%"}</td>
-              <td className="numeric">
-                {format(
-                  d.statuses
-                    .reduce((n, r) => n.add(r.value), new Prisma.Decimal(0))
-                    .toFixed(2),
-                )}
+              <td className={col("sm", "numeric")}>
+                {statusTotal ? "100%" : "0%"}
               </td>
-              <td className="numeric">
-                {format(
-                  d.statuses
-                    .reduce(
-                      (n, r) => n.add(r.recognized),
-                      new Prisma.Decimal(0),
-                    )
-                    .toFixed(2),
-                )}
+              <td className={col("md", "numeric")}>{format(statusValue)}</td>
+              <td className={col("md", "numeric")}>
+                {format(statusRecognized)}
               </td>
-            </tr>
+            </ExpandableRow>
           }
         >
           {statusKeys.map((k) => {
             const r = d.statuses.find((r) => r.status === k);
             return (
-              <LinkedRow key={k} href={href({ status: k })}>
+              <ExpandableRow
+                key={k}
+                href={href({ status: k })}
+                colSpan={6}
+                level="md"
+                label={t("details")}
+                details={
+                  <RowDetails
+                    items={[
+                      {
+                        label: t("percentage"),
+                        value: `${(((r?.count ?? 0) / Math.max(1, statusTotal)) * 100).toFixed(1)}%`,
+                        level: "sm",
+                      },
+                      {
+                        label: t("value"),
+                        value: format(r?.value ?? "0"),
+                        level: "md",
+                      },
+                      {
+                        label: t("recognized"),
+                        value: format(r?.recognized ?? "0"),
+                        level: "md",
+                      },
+                    ]}
+                  />
+                }
+              >
                 <td>
                   <Link href={href({ status: k })}>
                     <Badge value={k} language={language} />
                   </Link>
                 </td>
                 <td className="numeric">{r?.count ?? 0}</td>
-                <td className="numeric">
+                <td className={col("sm", "numeric")}>
                   {(((r?.count ?? 0) / Math.max(1, statusTotal)) * 100).toFixed(
                     1,
                   )}
                   %
                 </td>
-                <td className="numeric">{format(r?.value ?? "0")}</td>
-                <td className="numeric">{format(r?.recognized ?? "0")}</td>
-              </LinkedRow>
+                <td className={col("md", "numeric")}>
+                  {format(r?.value ?? "0")}
+                </td>
+                <td className={col("md", "numeric")}>
+                  {format(r?.recognized ?? "0")}
+                </td>
+              </ExpandableRow>
             );
           })}
         </StatisticsTable>
@@ -583,6 +744,9 @@ export async function AnalyticsDashboard({
         </div>
         <StatisticsTable
           headers={[t("period"), t("newCustomers"), t("returningCustomers")]}
+          hide={[undefined, undefined, "sm"]}
+          expand="sm"
+          expandLabel={t("details")}
         >
           {d.customers.series
             .slice(
@@ -590,11 +754,27 @@ export async function AnalyticsDashboard({
               d.filters.customerSeriesPage * 50,
             )
             .map((r) => (
-              <tr key={r.period}>
+              <ExpandableRow
+                key={r.period}
+                colSpan={4}
+                level="sm"
+                label={t("details")}
+                details={
+                  <RowDetails
+                    items={[
+                      {
+                        label: t("returningCustomers"),
+                        value: r.returning,
+                        level: "sm",
+                      },
+                    ]}
+                  />
+                }
+              >
                 <td>{r.period}</td>
                 <td className="numeric">{r.newCustomers}</td>
-                <td className="numeric">{r.returning}</td>
-              </tr>
+                <td className={col("sm", "numeric")}>{r.returning}</td>
+              </ExpandableRow>
             ))}
         </StatisticsTable>
         <ListPagination
@@ -614,32 +794,73 @@ export async function AnalyticsDashboard({
             t("gross"),
             t("average"),
           ]}
+          hide={[undefined, undefined, "sm", "md", "md"]}
+          expand="md"
+          expandLabel={t("details")}
           footer={
-            <tr>
+            <ExpandableRow
+              colSpan={6}
+              level="md"
+              label={t("details")}
+              details={
+                <RowDetails
+                  items={[
+                    {
+                      label: t("completed"),
+                      value: d.customers.rows[0]?.totalCompleted ?? 0,
+                      level: "sm",
+                    },
+                    {
+                      label: t("gross"),
+                      value: format(d.customers.rows[0]?.totalGross ?? "0"),
+                      level: "md",
+                    },
+                  ]}
+                />
+              }
+            >
               <th>{t("total")}</th>
               <td className="numeric">
                 {d.customers.rows[0]?.totalRequests ?? 0}
               </td>
-              <td className="numeric">
+              <td className={col("sm", "numeric")}>
                 {d.customers.rows[0]?.totalCompleted ?? 0}
               </td>
-              <td className="numeric">
+              <td className={col("md", "numeric")}>
                 {format(d.customers.rows[0]?.totalGross ?? "0")}
               </td>
-              <td>—</td>
-            </tr>
+              <td className={col("md")}>—</td>
+            </ExpandableRow>
           }
         >
           {d.customers.rows.map((r) => (
-            <tr key={r.id}>
+            <ExpandableRow
+              key={r.id}
+              colSpan={6}
+              level="md"
+              label={t("details")}
+              details={
+                <RowDetails
+                  items={[
+                    { label: t("completed"), value: r.completed, level: "sm" },
+                    { label: t("gross"), value: format(r.gross), level: "md" },
+                    {
+                      label: t("average"),
+                      value: format(r.average),
+                      level: "md",
+                    },
+                  ]}
+                />
+              }
+            >
               <td>
                 <Link href={href({ customerId: r.id })}>{r.name}</Link>
               </td>
               <td className="numeric">{r.requests}</td>
-              <td className="numeric">{r.completed}</td>
-              <td className="numeric">{format(r.gross)}</td>
-              <td className="numeric">{format(r.average)}</td>
-            </tr>
+              <td className={col("sm", "numeric")}>{r.completed}</td>
+              <td className={col("md", "numeric")}>{format(r.gross)}</td>
+              <td className={col("md", "numeric")}>{format(r.average)}</td>
+            </ExpandableRow>
           ))}
         </StatisticsTable>
         {pagination(d.customers.rows, "customerPage", d.filters.customerPage)}

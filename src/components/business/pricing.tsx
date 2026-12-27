@@ -1,4 +1,6 @@
 import { TableToolbar } from "../management/table-toolbar";
+import { ExpandableRow } from "../management/expandable-row";
+import { RowDetails, ExpandHeader, col } from "../management/row-details";
 import { EditDialog } from "../management/edit-dialog";
 import { QueryControls } from "../management/query-controls";
 import { RecordCount, money, type Params } from "../management/table-tools";
@@ -143,76 +145,94 @@ export async function Pricing({
         <table>
           <thead>
             <tr>
-              {[
-                "serviceId",
-                "vehicleCategories",
-                "transporterTypeId",
-                "routeKey",
-                "amount",
-                "status",
-                "actions",
-              ].map((k) => (
-                <th key={k} className={k === "amount" ? "numeric" : ""}>
-                  {t(k)}
-                </th>
-              ))}
+              <th>{t("serviceId")}</th>
+              <th className={col("sm")}>{t("vehicleCategories")}</th>
+              <th className={col("lg")}>{t("transporterTypeId")}</th>
+              <th className={col("md")}>{t("routeKey")}</th>
+              <th className="numeric">{t("amount")}</th>
+              <th className={col("sm")}>{t("status")}</th>
+              <th>{t("actions")}</th>
+              <ExpandHeader label={t("details")} level="lg" />
             </tr>
           </thead>
           <tbody>
-            {data.prices.map((row) => (
-              <tr key={row.id}>
-                <td>
-                  {data.services.find((r) => r.id === row.serviceId)
-                    ? name(data.services.find((r) => r.id === row.serviceId)!)
-                    : "—"}
-                </td>
-                <td>
-                  {data.categories.find((r) => r.id === row.categoryId)
-                    ? name(
-                        data.categories.find((r) => r.id === row.categoryId)!,
-                      )
-                    : t("all")}
-                </td>
-                <td>
-                  {data.transporters.find((r) => r.id === row.transporterTypeId)
-                    ? name(
-                        data.transporters.find(
-                          (r) => r.id === row.transporterTypeId,
-                        )!,
-                      )
-                    : t("all")}
-                </td>
-                <td>{row.routeKey || t("all")}</td>
-                <td className="numeric">{money(row.amount, language)}</td>
-                <td>
-                  <span className="tag">
-                    {t(row.isActive ? "active" : "inactive")}
-                  </span>
-                  {row.isTemporary && <small>{t("temporaryTariff")}</small>}
-                </td>
-                <td>
-                  <div className="mg-actions">
-                    <EditDialog title={t("edit")} language={language}>
-                      {form(row)}
-                    </EditDialog>
-                    <EditDialog
-                      destructive
-                      title={t("removeUnused")}
-                      language={language}
-                    >
-                      <ApiForm
-                        endpoint={"/api/management/prices/" + row.id}
-                        method="DELETE"
+            {data.prices.map((row) => {
+              const service = data.services.find((r) => r.id === row.serviceId),
+                category = data.categories.find((r) => r.id === row.categoryId),
+                transporter = data.transporters.find(
+                  (r) => r.id === row.transporterTypeId,
+                ),
+                status = (
+                  <>
+                    <span className="tag">
+                      {t(row.isActive ? "active" : "inactive")}
+                    </span>
+                    {row.isTemporary && <small>{t("temporaryTariff")}</small>}
+                  </>
+                );
+              return (
+                <ExpandableRow
+                  key={row.id}
+                  colSpan={8}
+                  level="lg"
+                  label={t("details")}
+                  details={
+                    <RowDetails
+                      items={[
+                        {
+                          label: t("vehicleCategories"),
+                          value: category ? name(category) : t("all"),
+                          level: "sm",
+                        },
+                        {
+                          label: t("transporterTypeId"),
+                          value: transporter ? name(transporter) : t("all"),
+                          level: "lg",
+                        },
+                        {
+                          label: t("routeKey"),
+                          value: row.routeKey || t("all"),
+                          level: "md",
+                        },
+                        { label: t("status"), value: status, level: "sm" },
+                      ]}
+                    />
+                  }
+                >
+                  <td>{service ? name(service) : "—"}</td>
+                  <td className={col("sm")}>
+                    {category ? name(category) : t("all")}
+                  </td>
+                  <td className={col("lg")}>
+                    {transporter ? name(transporter) : t("all")}
+                  </td>
+                  <td className={col("md")}>{row.routeKey || t("all")}</td>
+                  <td className="numeric">{money(row.amount, language)}</td>
+                  <td className={col("sm")}>{status}</td>
+                  <td>
+                    <div className="mg-actions">
+                      <EditDialog title={t("edit")} language={language}>
+                        {form(row)}
+                      </EditDialog>
+                      <EditDialog
+                        destructive
+                        title={t("removeUnused")}
                         language={language}
-                        confirmation
-                        label="removeUnused"
-                        hidden={{ confirmed: true, version: row.version }}
-                      />
-                    </EditDialog>
-                  </div>
-                </td>
-              </tr>
-            ))}
+                      >
+                        <ApiForm
+                          endpoint={"/api/management/prices/" + row.id}
+                          method="DELETE"
+                          language={language}
+                          confirmation
+                          label="removeUnused"
+                          hidden={{ confirmed: true, version: row.version }}
+                        />
+                      </EditDialog>
+                    </div>
+                  </td>
+                </ExpandableRow>
+              );
+            })}
           </tbody>
         </table>
       </div>

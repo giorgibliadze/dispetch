@@ -512,3 +512,217 @@
 .management-ui .booking-list-toolbar ~ .mg-tabs a:hover {
   color: var(--ui-focus);
 }
+
+/* Form controls in panels, drawers and dialogs share one compact height.
+   Inline table-row editors keep the toolbar height. */
+.management-ui :is(.platform-panel, .mg-dialog) > .platform-form {
+  --ui-field-height: 40px;
+}
+.management-ui
+  :is(.platform-panel, .mg-dialog)
+  > .platform-form
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    .ui-select-trigger,
+    .ui-select-field
+  ) {
+  min-height: var(--ui-field-height);
+}
+.management-ui
+  :is(.platform-panel, .mg-dialog)
+  > .platform-form
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  height: var(--ui-field-height);
+}
+.management-ui
+  :is(.platform-panel, .mg-dialog)
+  > .platform-form
+  .ui-select-trigger {
+  line-height: 1.4;
+}
+.management-ui
+  :is(.platform-panel, .mg-dialog)
+  > .platform-form
+  input[type="file"] {
+  min-height: var(--ui-field-height);
+  padding-block: 8px;
+}
+/* Row dialogs: undo the icon-button and truncation rules meant for the table cell. */
+.management-ui td dialog .modal-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.management-ui :is(td, .mg-actions) dialog .modal-actions > .primary {
+  height: auto;
+  min-width: 0;
+  padding: 12px 16px;
+}
+.management-ui table td dialog small {
+  max-width: none;
+  overflow: visible;
+  white-space: normal;
+}
+
+/* Responsive data tables: headings wrap, secondary columns move into an expandable
+   detail row as the table container narrows ("lg" < 900px, "md" < 700px, "sm" < 460px). */
+.management-ui .platform-table-wrap {
+  container: mg-table / inline-size;
+}
+.management-ui table th,
+.management-ui table th.numeric,
+.management-ui .analytics-statistics th {
+  white-space: normal;
+  overflow-wrap: normal;
+  line-height: 1.35;
+}
+.management-ui table :is(th, td) {
+  padding: 10px 12px;
+}
+.management-ui .analytics-statistics :is(th, td) {
+  padding-inline: 10px;
+}
+.management-ui .analytics-statistics td:first-child {
+  white-space: normal;
+}
+.management-ui .analytics-statistics td:first-child .analytics-detail-link {
+  display: block;
+  width: fit-content;
+  margin: 3px 0 0;
+}
+.management-ui
+  :is(
+    .mg-show-lg,
+    .mg-show-md,
+    .mg-show-sm,
+    .mg-detail-lg,
+    .mg-detail-md,
+    .mg-detail-sm
+  ) {
+  display: none;
+}
+.management-ui table .mg-expand-cell {
+  width: 44px;
+  padding-inline: 4px 10px;
+  text-align: right;
+}
+.management-ui .mg-expand {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+}
+.management-ui .mg-expand svg {
+  transition: transform var(--ui-motion, 180ms) ease;
+}
+.management-ui .mg-expand[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.management-ui table .mg-detail-row > td {
+  padding: 12px 14px 14px;
+  height: auto;
+  white-space: normal;
+  font-weight: 400;
+  background: var(--ui-hover);
+}
+.management-ui table tbody tr:has(+ .mg-detail-row:not([hidden])) td {
+  border-bottom-color: transparent;
+}
+.management-ui table tbody tr:has(+ .mg-detail-row[hidden]:last-child) td {
+  border-bottom: 0;
+}
+.management-ui .mg-row-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
+  gap: 10px 20px;
+  margin: 0;
+}
+.management-ui .mg-row-details dt {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.management-ui .mg-row-details dd {
+  margin: 3px 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+/* A long description in a person/category cell wraps (two lines at most) instead of widening the column. */
+.management-ui .mg-person > div {
+  min-width: 0;
+}
+.management-ui table .mg-person small {
+  display: -webkit-box;
+  max-width: 250px;
+  white-space: normal;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.management-ui table .mg-rate {
+  width: 112px;
+  min-width: 64px;
+}
+.management-ui .mg-rate .mg-progress {
+  min-width: 0;
+  height: 5px;
+  margin-top: 5px;
+}
+@container mg-table (max-width: 899px) {
+  .management-ui .mg-col-lg {
+    display: none;
+  }
+  .management-ui :is(th, td).mg-show-lg {
+    display: table-cell;
+  }
+  .management-ui tr.mg-show-lg:not([hidden]) {
+    display: table-row;
+  }
+  .management-ui .mg-detail-lg {
+    display: block;
+  }
+  .management-ui .platform-table-wrap :is(th, td):first-child {
+    min-width: 130px;
+  }
+}
+@container mg-table (max-width: 699px) {
+  .management-ui .mg-col-md {
+    display: none;
+  }
+  .management-ui :is(th, td).mg-show-md {
+    display: table-cell;
+  }
+  .management-ui tr.mg-show-md:not([hidden]) {
+    display: table-row;
+  }
+  .management-ui .mg-detail-md {
+    display: block;
+  }
+}
+@container mg-table (max-width: 459px) {
+  .management-ui .mg-col-sm {
+    display: none;
+  }
+  .management-ui :is(th, td).mg-show-sm {
+    display: table-cell;
+  }
+  .management-ui tr.mg-show-sm:not([hidden]) {
+    display: table-row;
+  }
+  .management-ui .mg-detail-sm {
+    display: block;
+  }
+  .management-ui .platform-table-wrap td:first-child {
+    min-width: 0;
+  }
+  .management-ui .mg-person {
+    min-width: 0;
+  }
+  /* Decorative category thumbnail (empty alt) gives way to the name on phones. */
+  .management-ui .mg-person > img {
+    display: none;
+  }
+  .management-ui table :is(th, td) {
+    padding-inline: 9px;
+  }
+}

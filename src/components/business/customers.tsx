@@ -1,4 +1,6 @@
 import { TableToolbar } from "../management/table-toolbar";
+import { ExpandableRow } from "../management/expandable-row";
+import { RowDetails, ExpandHeader, col } from "../management/row-details";
 import { EditDialog } from "../management/edit-dialog";
 import { QueryControls } from "../management/query-controls";
 import { RecordCount, ViewActions } from "../management/table-tools";
@@ -107,30 +109,57 @@ export async function Customers({
         <table>
           <thead>
             <tr>
-              {[
-                "customerName",
-                "phone",
-                "email",
-                "personalId",
-                "bookings",
-                "actions",
-              ].map((k) => (
-                <th key={k}>{t(k)}</th>
-              ))}
+              <th>{t("customerName")}</th>
+              <th className={col("md")}>
+                {t("phone")} / {t("email")}
+              </th>
+              <th className={col("lg")}>{t("personalId")}</th>
+              <th className={col("sm", "numeric")}>{t("bookings")}</th>
+              <th>{t("actions")}</th>
+              <ExpandHeader label={t("details")} level="lg" />
             </tr>
           </thead>
           <tbody>
             {rows.items.map((row) => (
-              <tr key={row.id}>
+              <ExpandableRow
+                key={row.id}
+                colSpan={6}
+                level="lg"
+                label={t("details")}
+                details={
+                  <RowDetails
+                    items={[
+                      { label: t("phone"), value: row.phone, level: "md" },
+                      {
+                        label: t("email"),
+                        value: row.email || "—",
+                        level: "md",
+                      },
+                      {
+                        label: t("personalId"),
+                        value: "•••••••" + row.personalIdLast4,
+                        level: "lg",
+                      },
+                      {
+                        label: t("bookings"),
+                        value: row._count.bookings,
+                        level: "sm",
+                      },
+                    ]}
+                  />
+                }
+              >
                 <td>
                   <Link href={`/management/customers/${row.id}`}>
                     {row.firstName} {row.lastName}
                   </Link>
                 </td>
-                <td>{row.phone}</td>
-                <td>{row.email}</td>
-                <td>•••••••{row.personalIdLast4}</td>
-                <td className="numeric">{row._count.bookings}</td>
+                <td className={col("md")}>
+                  {row.phone}
+                  {row.email && <small>{row.email}</small>}
+                </td>
+                <td className={col("lg")}>•••••••{row.personalIdLast4}</td>
+                <td className={col("sm", "numeric")}>{row._count.bookings}</td>
                 <td>
                   <ViewActions
                     href={"/management/customers/" + row.id}
@@ -138,7 +167,7 @@ export async function Customers({
                     edit
                   />
                 </td>
-              </tr>
+              </ExpandableRow>
             ))}
           </tbody>
         </table>

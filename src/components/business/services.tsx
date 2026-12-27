@@ -1,5 +1,7 @@
 import { ListPagination } from "../management/list-pagination";
 import { EditDialog } from "../management/edit-dialog";
+import { ExpandableRow } from "../management/expandable-row";
+import { RowDetails, ExpandHeader, col } from "../management/row-details";
 import { QueryControls } from "../management/query-controls";
 import { RecordCount, type Params } from "../management/table-tools";
 import { serviceConfig, serviceImages } from "@/server/business/services";
@@ -40,11 +42,11 @@ export async function Services({
           <table>
             <thead>
               <tr>
-                {["services", "status", "durationMinutes", "actions"].map(
-                  (k) => (
-                    <th key={k}>{t(k)}</th>
-                  ),
-                )}
+                <th>{t("services")}</th>
+                <th className={col("sm")}>{t("status")}</th>
+                <th className={col("sm", "numeric")}>{t("durationMinutes")}</th>
+                <th>{t("actions")}</th>
+                <ExpandHeader label={t("details")} level="sm" />
               </tr>
             </thead>
             <tbody>
@@ -58,7 +60,28 @@ export async function Services({
                       .includes(params.q.toLowerCase()),
                 )
                 .map((row) => (
-                  <tr key={row.id}>
+                  <ExpandableRow
+                    key={row.id}
+                    colSpan={5}
+                    level="sm"
+                    label={t("details")}
+                    details={
+                      <RowDetails
+                        items={[
+                          {
+                            label: t("status"),
+                            value: t(row.isActive ? "active" : "inactive"),
+                            level: "sm",
+                          },
+                          {
+                            label: t("durationMinutes"),
+                            value: row.durationMinutes,
+                            level: "sm",
+                          },
+                        ]}
+                      />
+                    }
+                  >
                     <td>
                       {language === "ka"
                         ? row.nameKa
@@ -66,12 +89,14 @@ export async function Services({
                           ? row.nameRu
                           : row.nameEn}
                     </td>
-                    <td>
+                    <td className={col("sm")}>
                       <span className="tag">
                         {t(row.isActive ? "active" : "inactive")}
                       </span>
                     </td>
-                    <td className="numeric">{row.durationMinutes}</td>
+                    <td className={col("sm", "numeric")}>
+                      {row.durationMinutes}
+                    </td>
                     <td>
                       <EditDialog title={t("edit")} language={language}>
                         <ApiForm
@@ -142,7 +167,7 @@ export async function Services({
                         />
                       </EditDialog>
                     </td>
-                  </tr>
+                  </ExpandableRow>
                 ))}
             </tbody>
           </table>

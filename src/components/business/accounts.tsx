@@ -225,7 +225,7 @@ export function AccountForm({
         {t("active")}
       </label>
       {role === "DISPATCHER" && (
-        <fieldset>
+        <fieldset className="check-group">
           <legend>{t("permissions")}</legend>
           {permissions.map((p) => (
             <label className="check" key={p}>
@@ -279,7 +279,7 @@ export function AccountForm({
               />
             </label>
           ))}
-          <fieldset>
+          <fieldset className="check-group">
             <legend>{t("schedule")}</legend>
             {[
               "Sunday",

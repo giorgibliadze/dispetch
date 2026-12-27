@@ -2,7 +2,6 @@ import { GlobalPeriodSelector } from "./global-period-selector";
 import { FilterChips } from "./filter-chips";
 import { analyticsPeriod } from "@/lib/analytics-period";
 import { requireRoles } from "@/server/platform/access";
-import { LinkedRow } from "./linked-row";
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
 import {
@@ -21,6 +20,8 @@ import {
 } from "../platform/server-ui";
 import { RecordCount, money, queryHref, type Params } from "./table-tools";
 import { BookingActions } from "../business/booking-actions";
+import { ExpandableRow } from "./expandable-row";
+import { RowDetails, ExpandHeader, col } from "./row-details";
 import { Exports } from "../business/exports";
 const name = (
   r: { nameKa: string; nameEn: string; nameRu: string },
@@ -99,42 +100,98 @@ function PeriodTable({
         <table>
           <thead>
             <tr>
-              {[
-                "period",
-                "COMPLETED",
-                "completedValue",
-                "earnedCommission",
-                "driverPayouts",
-              ].map((k) => (
-                <th className={k === "period" ? "" : "numeric"} key={k}>
-                  {t(k)}
-                </th>
-              ))}
+              <th>{t("period")}</th>
+              <th className="numeric">{t("COMPLETED")}</th>
+              <th className={col("sm", "numeric")}>{t("completedValue")}</th>
+              <th className={col("md", "numeric")}>{t("earnedCommission")}</th>
+              <th className={col("md", "numeric")}>{t("driverPayouts")}</th>
+              <ExpandHeader label={t("details")} level="md" />
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.period}>
+              <ExpandableRow
+                key={r.period}
+                colSpan={6}
+                level="md"
+                label={t("details")}
+                details={
+                  <RowDetails
+                    items={[
+                      {
+                        label: t("completedValue"),
+                        value: money(r.gross, language),
+                        level: "sm",
+                      },
+                      {
+                        label: t("earnedCommission"),
+                        value: money(r.commission, language),
+                        level: "md",
+                      },
+                      {
+                        label: t("driverPayouts"),
+                        value: money(r.payout, language),
+                        level: "md",
+                      },
+                    ]}
+                  />
+                }
+              >
                 <td>{r.period}</td>
                 <td className="numeric">{r.completed}</td>
-                <td className="numeric">{money(r.gross, language)}</td>
-                <td className="numeric">{money(r.commission, language)}</td>
-                <td className="numeric">{money(r.payout, language)}</td>
-              </tr>
+                <td className={col("sm", "numeric")}>
+                  {money(r.gross, language)}
+                </td>
+                <td className={col("md", "numeric")}>
+                  {money(r.commission, language)}
+                </td>
+                <td className={col("md", "numeric")}>
+                  {money(r.payout, language)}
+                </td>
+              </ExpandableRow>
             ))}
           </tbody>
           <tfoot>
-            <tr>
+            <ExpandableRow
+              colSpan={6}
+              level="md"
+              label={t("details")}
+              details={
+                <RowDetails
+                  items={[
+                    {
+                      label: t("completedValue"),
+                      value: money(total("gross"), language),
+                      level: "sm",
+                    },
+                    {
+                      label: t("earnedCommission"),
+                      value: money(total("commission"), language),
+                      level: "md",
+                    },
+                    {
+                      label: t("driverPayouts"),
+                      value: money(total("payout"), language),
+                      level: "md",
+                    },
+                  ]}
+                />
+              }
+            >
               <th>{t("total")}</th>
               <td className="numeric">
                 {rows.reduce((s, r) => s + r.completed, 0)}
               </td>
-              {(["gross", "commission", "payout"] as const).map((k) => (
-                <td className="numeric" key={k}>
-                  {money(total(k), language)}
-                </td>
-              ))}
-            </tr>
+              <td className={col("sm", "numeric")}>
+                {money(total("gross"), language)}
+              </td>
+              <td className={col("md", "numeric")}>
+                {money(total("commission"), language)}
+              </td>
+              <td className={col("md", "numeric")}>
+                {money(total("payout"), language)}
+              </td>
+            </ExpandableRow>
           </tfoot>
         </table>
       </div>
@@ -187,118 +244,176 @@ function DimensionTable({
         <table>
           <thead>
             <tr>
-              {[
-                kind,
-                "bookings",
-                "COMPLETED",
-                "IN_PROGRESS",
-                "CANCELLED",
-                kind === "drivers" ? "completionRate" : "percentage",
-                "completedValue",
-                "earnedCommission",
-                "driverPayouts",
-                ...(kind === "drivers" ? ["payoutStatus"] : []),
-              ].map((k, i) => (
-                <th className={i ? "numeric" : ""} key={k}>
-                  {t(k)}
-                </th>
-              ))}
+              <th>{t(kind)}</th>
+              <th className="numeric">{t("bookings")}</th>
+              <th className={col("sm", "numeric")}>{t("COMPLETED")}</th>
+              <th className={col("md", "numeric")}>{t("IN_PROGRESS")}</th>
+              <th className={col("md", "numeric mg-rate")}>
+                {t(kind === "drivers" ? "completionRate" : "percentage")}
+              </th>
+              <th className={col("md", "numeric")}>{t("completedValue")}</th>
+              <ExpandHeader label={t("details")} />
             </tr>
           </thead>
           <tbody>
-            {items.map((r) => (
-              <tr key={r.id} className="mg-link-row">
-                <td>
-                  <Link
-                    href={
-                      kind === "drivers" && r.id !== "__none__"
-                        ? `/management/drivers/${r.id}`
-                        : queryHref("/management/bookings", {
-                            ...params,
-                            archived: "all",
-                            preset: undefined,
-                            basis: undefined,
-                            sort: undefined,
-                            page: undefined,
-                            categoryId: undefined,
-                            from: basis === "scheduled" ? from : undefined,
-                            to: basis === "scheduled" ? to : undefined,
-                            createdFrom: basis === "created" ? from : undefined,
-                            createdTo: basis === "created" ? to : undefined,
-                            completedFrom:
-                              basis === "completed" ? from : undefined,
-                            completedTo: basis === "completed" ? to : undefined,
-                            [key]: r.id === "__none__" ? "unassigned" : r.id,
-                          })
-                    }
-                  >
-                    {name(r, language)}
-                  </Link>
-                </td>
-                {[r.total, r.completed, r.ongoing, r.cancelled].map((v, i) => (
-                  <td className="numeric" key={i}>
-                    {v}
-                  </td>
-                ))}
-                <td className="numeric">
-                  {(kind === "drivers"
-                    ? r.total
-                      ? (r.completed / r.total) * 100
-                      : 0
-                    : totalCompleted
-                      ? (r.completed / totalCompleted) * 100
-                      : 0
-                  ).toFixed(1)}
-                  %
-                  <div
-                    className="mg-progress"
-                    aria-hidden="true"
-                    style={{ height: 5, marginTop: 5 }}
-                  >
-                    <span
-                      className="completed"
-                      style={{
-                        width: `${kind === "drivers" ? (r.total ? (r.completed / r.total) * 100 : 0) : totalCompleted ? (r.completed / totalCompleted) * 100 : 0}%`,
-                      }}
+            {items.map((r) => {
+              const rate =
+                kind === "drivers"
+                  ? r.total
+                    ? (r.completed / r.total) * 100
+                    : 0
+                  : totalCompleted
+                    ? (r.completed / totalCompleted) * 100
+                    : 0;
+              return (
+                <ExpandableRow
+                  key={r.id}
+                  colSpan={7}
+                  label={t("details")}
+                  details={
+                    <RowDetails
+                      items={[
+                        {
+                          label: t("COMPLETED"),
+                          value: r.completed,
+                          level: "sm",
+                        },
+                        {
+                          label: t("IN_PROGRESS"),
+                          value: r.ongoing,
+                          level: "md",
+                        },
+                        {
+                          label: t(
+                            kind === "drivers"
+                              ? "completionRate"
+                              : "percentage",
+                          ),
+                          value: `${rate.toFixed(1)}%`,
+                          level: "md",
+                        },
+                        {
+                          label: t("completedValue"),
+                          value: money(r.gross, language),
+                          level: "md",
+                        },
+                        { label: t("CANCELLED"), value: r.cancelled },
+                        {
+                          label: t("earnedCommission"),
+                          value: money(r.commission, language),
+                        },
+                        {
+                          label: t("driverPayouts"),
+                          value: money(r.payout, language),
+                        },
+                        ...(kind === "drivers"
+                          ? [
+                              {
+                                label: t("payoutStatus"),
+                                value: new Prisma.Decimal(r.unpaid).gt(0)
+                                  ? `${t("UNPAID")} · ${money(r.unpaid, language)}`
+                                  : t("PAID"),
+                              },
+                            ]
+                          : []),
+                      ]}
                     />
-                  </div>
-                </td>
-                {(["gross", "commission", "payout"] as const).map((k) => (
-                  <td className="numeric" key={k}>
-                    {money(r[k], language)}
+                  }
+                >
+                  <td>
+                    <Link
+                      href={
+                        kind === "drivers" && r.id !== "__none__"
+                          ? `/management/drivers/${r.id}`
+                          : queryHref("/management/bookings", {
+                              ...params,
+                              archived: "all",
+                              preset: undefined,
+                              basis: undefined,
+                              sort: undefined,
+                              page: undefined,
+                              categoryId: undefined,
+                              from: basis === "scheduled" ? from : undefined,
+                              to: basis === "scheduled" ? to : undefined,
+                              createdFrom:
+                                basis === "created" ? from : undefined,
+                              createdTo: basis === "created" ? to : undefined,
+                              completedFrom:
+                                basis === "completed" ? from : undefined,
+                              completedTo:
+                                basis === "completed" ? to : undefined,
+                              [key]: r.id === "__none__" ? "unassigned" : r.id,
+                            })
+                      }
+                    >
+                      {name(r, language)}
+                    </Link>
                   </td>
-                ))}
-                {kind === "drivers" && (
-                  <td className="numeric">
-                    {new Prisma.Decimal(r.unpaid).gt(0)
-                      ? `${t("UNPAID")} · ${money(r.unpaid, language)}`
-                      : t("PAID")}
+                  <td className="numeric">{r.total}</td>
+                  <td className={col("sm", "numeric")}>{r.completed}</td>
+                  <td className={col("md", "numeric")}>{r.ongoing}</td>
+                  <td className={col("md", "numeric mg-rate")}>
+                    {rate.toFixed(1)}%
+                    <div className="mg-progress" aria-hidden="true">
+                      <span
+                        className="completed"
+                        style={{ width: `${rate}%` }}
+                      />
+                    </div>
                   </td>
-                )}
-              </tr>
-            ))}
+                  <td className={col("md", "numeric")}>
+                    {money(r.gross, language)}
+                  </td>
+                </ExpandableRow>
+              );
+            })}
           </tbody>
           <tfoot>
-            <tr>
+            <ExpandableRow
+              colSpan={7}
+              label={t("details")}
+              details={
+                <RowDetails
+                  items={[
+                    {
+                      label: t("COMPLETED"),
+                      value: rows[0]?._completed ?? 0,
+                      level: "sm",
+                    },
+                    {
+                      label: t("IN_PROGRESS"),
+                      value: rows[0]?._ongoing ?? 0,
+                      level: "md",
+                    },
+                    {
+                      label: t("completedValue"),
+                      value: money(sum("gross"), language),
+                      level: "md",
+                    },
+                    { label: t("CANCELLED"), value: rows[0]?._cancelled ?? 0 },
+                    {
+                      label: t("earnedCommission"),
+                      value: money(sum("commission"), language),
+                    },
+                    {
+                      label: t("driverPayouts"),
+                      value: money(sum("payout"), language),
+                    },
+                  ]}
+                />
+              }
+            >
               <th>{t("total")}</th>
-              {(["total", "completed", "ongoing", "cancelled"] as const).map(
-                (k) => (
-                  <td className="numeric" key={k}>
-                    {rows[0]?.[
-                      ("_" + k) as
-                        "_total" | "_completed" | "_ongoing" | "_cancelled"
-                    ] ?? 0}
-                  </td>
-                ),
-              )}
-              <td className="numeric">—</td>
-              {(["gross", "commission", "payout"] as const).map((k) => (
-                <td className="numeric" key={k}>
-                  {money(sum(k), language)}
-                </td>
-              ))}
-              {kind === "drivers" && <td />}
-            </tr>
+              <td className="numeric">{rows[0]?._total ?? 0}</td>
+              <td className={col("sm", "numeric")}>
+                {rows[0]?._completed ?? 0}
+              </td>
+              <td className={col("md", "numeric")}>{rows[0]?._ongoing ?? 0}</td>
+              <td className={col("md", "numeric")}>—</td>
+              <td className={col("md", "numeric")}>
+                {money(sum("gross"), language)}
+              </td>
+            </ExpandableRow>
           </tfoot>
         </table>
       </div>
@@ -419,18 +534,22 @@ export async function ManagementReport({
               <table>
                 <thead>
                   <tr>
-                    {[
-                      "status",
-                      "bookings",
-                      "percentage",
-                      "bookingValue",
-                      ...(f ? ["recognizedRevenue"] : []),
-                      "actions",
-                    ].map((k, i) => (
-                      <th className={i > 0 && i < 5 ? "numeric" : ""} key={k}>
-                        {t(k)}
+                    <th>{t("status")}</th>
+                    <th className="numeric">{t("bookings")}</th>
+                    <th className={col("sm", "numeric")}>{t("percentage")}</th>
+                    <th className={col("sm", "numeric")}>
+                      {t("bookingValue")}
+                    </th>
+                    {f && (
+                      <th className={col("md", "numeric")}>
+                        {t("recognizedRevenue")}
                       </th>
-                    ))}
+                    )}
+                    <th className={col("md")}>{t("actions")}</th>
+                    <ExpandHeader
+                      label={t("details")}
+                      level={f ? "md" : "sm"}
+                    />
                   </tr>
                 </thead>
                 <tbody>
@@ -456,7 +575,44 @@ export async function ManagementReport({
                         q: d.filters.q,
                       });
                     return (
-                      <LinkedRow key={status} href={url}>
+                      <ExpandableRow
+                        key={status}
+                        href={url}
+                        colSpan={f ? 7 : 6}
+                        level={f ? "md" : "sm"}
+                        label={t("details")}
+                        details={
+                          <RowDetails
+                            items={[
+                              {
+                                label: t("percentage"),
+                                value: `${(total
+                                  ? ((r?.count ?? 0) / total) * 100
+                                  : 0
+                                ).toFixed(1)}%`,
+                                level: "sm",
+                              },
+                              {
+                                label: t("bookingValue"),
+                                value: money(r?.value ?? "0", language),
+                                level: "sm",
+                              },
+                              ...(f
+                                ? [
+                                    {
+                                      label: t("recognizedRevenue"),
+                                      value: money(
+                                        r?.recognized ?? "0",
+                                        language,
+                                      ),
+                                      level: "md" as const,
+                                    },
+                                  ]
+                                : []),
+                            ]}
+                          />
+                        }
+                      >
                         <td>
                           <Link href={url}>
                             <Badge value={status} language={language} />
@@ -465,43 +621,76 @@ export async function ManagementReport({
                         <td className="numeric">
                           <Link href={url}>{r?.count ?? 0}</Link>
                         </td>
-                        <td className="numeric">
+                        <td className={col("sm", "numeric")}>
                           {(total
                             ? ((r?.count ?? 0) / total) * 100
                             : 0
                           ).toFixed(1)}
                           %
                         </td>
-                        <td className="numeric">
+                        <td className={col("sm", "numeric")}>
                           {money(r?.value ?? "0", language)}
                         </td>
-                        <td className="numeric">
-                          {money(r?.recognized ?? "0", language)}
-                        </td>
-                        <td>
+                        {f && (
+                          <td className={col("md", "numeric")}>
+                            {money(r?.recognized ?? "0", language)}
+                          </td>
+                        )}
+                        <td className={col("md")}>
                           <Link className="ghost" href={url}>
                             {t("view")}
                           </Link>
                         </td>
-                      </LinkedRow>
+                      </ExpandableRow>
                     );
                   })}
                 </tbody>
                 <tfoot>
-                  <tr>
+                  <ExpandableRow
+                    colSpan={f ? 7 : 6}
+                    level={f ? "md" : "sm"}
+                    label={t("details")}
+                    details={
+                      <RowDetails
+                        items={[
+                          {
+                            label: t("percentage"),
+                            value: `${total ? "100.0" : "0.0"}%`,
+                            level: "sm",
+                          },
+                          {
+                            label: t("bookingValue"),
+                            value: money(value.toFixed(2), language),
+                            level: "sm",
+                          },
+                          ...(f
+                            ? [
+                                {
+                                  label: t("recognizedRevenue"),
+                                  value: money(recognized.toFixed(2), language),
+                                  level: "md" as const,
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
+                    }
+                  >
                     <th>{t("total")}</th>
                     <td className="numeric">{total}</td>
-                    <td className="numeric">{total ? "100.0" : "0.0"}%</td>
-                    <td className="numeric">
+                    <td className={col("sm", "numeric")}>
+                      {total ? "100.0" : "0.0"}%
+                    </td>
+                    <td className={col("sm", "numeric")}>
                       {money(value.toFixed(2), language)}
                     </td>
                     {f && (
-                      <td className="numeric">
+                      <td className={col("md", "numeric")}>
                         {money(recognized.toFixed(2), language)}
                       </td>
                     )}
-                    <td />
-                  </tr>
+                    <td className={col("md")} />
+                  </ExpandableRow>
                 </tfoot>
               </table>
             </div>
@@ -564,60 +753,103 @@ export async function ManagementReport({
                 <table>
                   <thead>
                     <tr>
-                      {[
-                        "reference",
-                        "completionDate",
-                        "customerName",
-                        "drivers",
-                        "serviceId",
-                        "completedValue",
-                        "commissionRate",
-                        "earnedCommission",
-                        "driverPayouts",
-                        "customerPayment",
-                        "payoutStatus",
-                        "actions",
-                      ].map((k, i) => (
-                        <th
-                          key={k}
-                          className={i >= 5 && i <= 8 ? "numeric" : ""}
-                        >
-                          {t(k)}
-                        </th>
-                      ))}
+                      <th>
+                        {t("reference")} / {t("completionDate")}
+                      </th>
+                      <th className={col("lg")}>{t("customerName")}</th>
+                      <th className={col("md")}>
+                        {t("drivers")} / {t("serviceId")}
+                      </th>
+                      <th className="numeric">{t("completedValue")}</th>
+                      <th className={col("lg")}>{t("payoutStatus")}</th>
+                      <th className={col("sm")}>{t("actions")}</th>
+                      <ExpandHeader label={t("details")} />
                     </tr>
                   </thead>
                   <tbody>
                     {f.ledger.map((r) => (
-                      <tr key={r.id}>
+                      <ExpandableRow
+                        key={r.id}
+                        colSpan={7}
+                        label={t("details")}
+                        details={
+                          <RowDetails
+                            items={[
+                              {
+                                label: t("customerName"),
+                                value: r.customerName,
+                                level: "lg",
+                              },
+                              {
+                                label: `${t("drivers")} / ${t("serviceId")}`,
+                                value: `${
+                                  r.assignedDriver?.user
+                                    ? `${r.assignedDriver.user.firstName} ${r.assignedDriver.user.lastName}`
+                                    : (r.assignedDriver?.legacyName ?? "—")
+                                } · ${r.service ? name(r.service, language) : "—"}`,
+                                level: "md",
+                              },
+                              {
+                                label: t("payoutStatus"),
+                                value: t(r.payoutPaid ? "PAID" : "UNPAID"),
+                                level: "lg",
+                              },
+                              {
+                                label: t("actions"),
+                                value: (
+                                  <BookingActions
+                                    id={r.id}
+                                    completed
+                                    owner
+                                    version={r.version}
+                                    language={language}
+                                  />
+                                ),
+                                level: "sm",
+                              },
+                              { label: t("commissionRate"), value: "15%" },
+                              {
+                                label: t("earnedCommission"),
+                                value: money(r.commission, language),
+                              },
+                              {
+                                label: t("driverPayouts"),
+                                value: money(r.payout, language),
+                              },
+                              {
+                                label: t("customerPayment"),
+                                value: (
+                                  <Badge value="PAID" language={language} />
+                                ),
+                              },
+                            ]}
+                          />
+                        }
+                      >
                         <td>
                           <Link href={"/management/bookings/" + r.id}>
                             {r.reference}
                           </Link>
+                          <small>
+                            {r.completionDate
+                              ? date(r.completionDate, language)
+                              : "—"}
+                          </small>
                         </td>
-                        <td>
-                          {r.completionDate
-                            ? date(r.completionDate, language)
-                            : "—"}
-                        </td>
-                        <td>{r.customerName}</td>
-                        <td>
+                        <td className={col("lg")}>{r.customerName}</td>
+                        <td className={col("md")}>
                           {r.assignedDriver?.user
                             ? `${r.assignedDriver.user.firstName} ${r.assignedDriver.user.lastName}`
                             : (r.assignedDriver?.legacyName ?? "—")}
+                          <small>
+                            {r.service ? name(r.service, language) : "—"}
+                          </small>
                         </td>
-                        <td>{r.service ? name(r.service, language) : "—"}</td>
                         <td className="numeric">{money(r.gross, language)}</td>
-                        <td className="numeric">15%</td>
-                        <td className="numeric">
-                          {money(r.commission, language)}
+                        <td className={col("lg")}>
+                          {t(r.payoutPaid ? "PAID" : "UNPAID")}
                         </td>
-                        <td className="numeric">{money(r.payout, language)}</td>
-                        <td>
-                          <Badge value="PAID" language={language} />
-                        </td>
-                        <td>{t(r.payoutPaid ? "PAID" : "UNPAID")}</td>
-                        <td>
+                        <td className={col("sm")}>
                           <BookingActions
                             id={r.id}
                             completed
@@ -626,24 +858,38 @@ export async function ManagementReport({
                             language={language}
                           />
                         </td>
-                      </tr>
+                      </ExpandableRow>
                     ))}
                   </tbody>
                   <tfoot>
-                    <tr>
-                      <th colSpan={5}>{t("total")}</th>
+                    <ExpandableRow
+                      colSpan={7}
+                      label={t("details")}
+                      details={
+                        <RowDetails
+                          items={[
+                            { label: t("commissionRate"), value: "15%" },
+                            {
+                              label: t("earnedCommission"),
+                              value: money(f.totals.commission, language),
+                            },
+                            {
+                              label: t("driverPayouts"),
+                              value: money(f.totals.payout, language),
+                            },
+                          ]}
+                        />
+                      }
+                    >
+                      <th>{t("total")}</th>
+                      <td className={col("lg")} />
+                      <td className={col("md")} />
                       <td className="numeric">
                         {money(f.totals.gross, language)}
                       </td>
-                      <td className="numeric">15%</td>
-                      <td className="numeric">
-                        {money(f.totals.commission, language)}
-                      </td>
-                      <td className="numeric">
-                        {money(f.totals.payout, language)}
-                      </td>
-                      <td colSpan={3} />
-                    </tr>
+                      <td className={col("lg")} />
+                      <td className={col("sm")} />
+                    </ExpandableRow>
                   </tfoot>
                 </table>
               </div>

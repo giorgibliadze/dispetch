@@ -96,7 +96,7 @@ export function Schedule({
       <h3>{t("schedule")}</h3>
       {ready && (
         <form
-          className="platform-form"
+          className="platform-form schedule-form"
           onSubmit={(e) => {
             e.preventDefault();
             void save(e.currentTarget);
@@ -202,7 +202,7 @@ function UnavailableForm({
     [message, setMessage] = useState("");
   return (
     <form
-      className="platform-form"
+      className="platform-form unavailable-form"
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy) return;
