@@ -20,7 +20,7 @@ export async function serviceConfig(input: unknown = {}) {
       isActive: z.enum(["true", "false"]).optional(),
       sort: z
         .enum(["newest", "oldest", "name", "displayOrder"])
-        .default("name"),
+        .default("displayOrder"),
       page: z.coerce.number().int().min(1).default(1),
       equipmentPage: z.coerce.number().int().min(1).default(1),
     })
@@ -37,7 +37,7 @@ export async function serviceConfig(input: unknown = {}) {
   };
   const orderBy =
     f.sort === "displayOrder"
-      ? { code: "asc" as const }
+      ? { sortOrder: "asc" as const }
       : f.sort === "name"
         ? { nameEn: "asc" as const }
         : f.sort === "oldest"
@@ -67,23 +67,69 @@ export async function serviceConfig(input: unknown = {}) {
     equipmentPage: f.equipmentPage,
   };
 }
+const serviceFields = {
+  nameKa: z.string().trim().min(1).max(100),
+  nameEn: z.string().trim().min(1).max(100),
+  nameRu: z.string().trim().min(1).max(100),
+  descriptionKa: z.string().trim().min(1).max(1500),
+  descriptionEn: z.string().trim().min(1).max(1500),
+  descriptionRu: z.string().trim().min(1).max(1500),
+  imagePath: z.enum(serviceImages),
+  isActive: z.boolean(),
+  requiresVehicle: z.boolean(),
+  requiresCategory: z.boolean(),
+  requiresContainer: z.boolean(),
+  locationPricing: z.boolean().default(false),
+  sortOrder: z.number().int().min(0).max(9999).default(0),
+  durationMinutes: z.number().int().min(5).max(1440),
+  slotIntervalMinutes: z.number().int().min(5).max(240),
+};
+/**
+ * New services reuse the Service model without a built-in kind (code stays null), so
+ * bookings use the generic flow; prices are added on the fixed-prices page.
+ */
+export async function createService(input: unknown) {
+  const actor = await requireOwner(),
+    { confirmed, ...values } = z
+      .object({ ...serviceFields, confirmed: z.literal(true) })
+      .strict()
+      .parse(input);
+  void confirmed;
+  return db.$transaction(async (tx) => {
+    ensure(
+      !(await tx.service.count({
+        where: {
+          OR: (["nameKa", "nameEn", "nameRu"] as const).map((k) => ({
+            [k]: { equals: values[k], mode: "insensitive" as const },
+          })),
+        },
+      })),
+      409,
+      "SERVICE_EXISTS",
+    );
+    const row = await tx.service.create({
+      data: { ...values, code: null },
+      select: { id: true },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: actor.id,
+        action: "SERVICE_CREATED",
+        resourceType: "Service",
+        resourceId: row.id,
+      },
+    });
+    return { ok: true, id: row.id };
+  });
+}
 export async function configureService(id: string, input: unknown) {
   const actor = await requireOwner(),
     data = z
       .object({
-        nameKa: z.string().trim().min(1).max(100),
-        nameEn: z.string().trim().min(1).max(100),
-        nameRu: z.string().trim().min(1).max(100),
-        descriptionKa: z.string().trim().min(1).max(1500),
-        descriptionEn: z.string().trim().min(1).max(1500),
-        descriptionRu: z.string().trim().min(1).max(1500),
-        imagePath: z.enum(serviceImages),
-        isActive: z.boolean(),
-        requiresVehicle: z.boolean(),
-        requiresCategory: z.boolean(),
-        requiresContainer: z.boolean(),
-        durationMinutes: z.number().int().min(5).max(1440),
-        slotIntervalMinutes: z.number().int().min(5).max(240),
+        ...serviceFields,
+        // Optional on edit so older clients keep the stored values.
+        locationPricing: z.boolean().optional(),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
         version: z.number().int().min(0),
         confirmed: z.literal(true),
       })

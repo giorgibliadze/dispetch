@@ -12,6 +12,8 @@ export async function pricingConfig(input: unknown = {}) {
       q: z.string().max(160).default(""),
       serviceId: z.string().optional(),
       categoryId: z.string().optional(),
+      locationId: z.string().max(100).optional(),
+      zone: z.enum(["CITY", "OUTSIDE_CITY"]).optional(),
       isActive: z.enum(["true", "false"]).optional(),
       sort: z
         .enum(["newest", "oldest", "name", "priceAsc", "priceDesc"])
@@ -22,6 +24,8 @@ export async function pricingConfig(input: unknown = {}) {
   const where = {
     serviceId: f.serviceId,
     categoryId: f.categoryId,
+    locationId: f.locationId,
+    zone: f.zone,
     isActive: f.isActive === undefined ? undefined : f.isActive === "true",
     OR: f.q
       ? [
@@ -46,20 +50,61 @@ export async function pricingConfig(input: unknown = {}) {
               nameRu: { contains: f.q, mode: "insensitive" as const },
             },
           },
+          {
+            service: {
+              nameKa: { contains: f.q, mode: "insensitive" as const },
+            },
+          },
+          {
+            location: {
+              nameKa: { contains: f.q, mode: "insensitive" as const },
+            },
+          },
+          {
+            location: {
+              nameEn: { contains: f.q, mode: "insensitive" as const },
+            },
+          },
         ]
       : undefined,
   };
   await requireOwner();
-  const [services, categories, transporters, prices, total] = await Promise.all(
-    [
+  const [services, categories, transporters, locations, prices, total] =
+    await Promise.all([
       db.service.findMany({
-        select: { id: true, nameKa: true, nameEn: true, nameRu: true },
+        select: {
+          id: true,
+          nameKa: true,
+          nameEn: true,
+          nameRu: true,
+          locationPricing: true,
+        },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       }),
       db.vehicleCategory.findMany({
-        select: { id: true, nameKa: true, nameEn: true, nameRu: true },
+        select: {
+          id: true,
+          nameKa: true,
+          nameEn: true,
+          nameRu: true,
+          iconImageId: true,
+          iconColor: true,
+          iconMonochrome: true,
+        },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       }),
       db.transporterType.findMany({
         select: { id: true, nameKa: true, nameEn: true, nameRu: true },
+      }),
+      db.serviceLocation.findMany({
+        select: {
+          id: true,
+          nameKa: true,
+          nameEn: true,
+          nameRu: true,
+          isActive: true,
+        },
+        orderBy: [{ sortOrder: "asc" }, { nameKa: "asc" }],
       }),
       db.servicePrice.findMany({
         where,
@@ -83,6 +128,8 @@ export async function pricingConfig(input: unknown = {}) {
           categoryId: true,
           transporterTypeId: true,
           routeKey: true,
+          locationId: true,
+          zone: true,
           amount: true,
           currency: true,
           isActive: true,
@@ -90,8 +137,7 @@ export async function pricingConfig(input: unknown = {}) {
         },
       }),
       db.servicePrice.count({ where }),
-    ],
-  );
+    ]);
   return {
     total,
     page: f.page,
@@ -99,6 +145,7 @@ export async function pricingConfig(input: unknown = {}) {
     services,
     categories,
     transporters,
+    locations,
     prices: prices.map((r) => ({ ...r, amount: r.amount.toFixed(2) })),
   };
 }
@@ -111,6 +158,8 @@ export async function configurePrice(input: unknown) {
         categoryId: z.string().default(""),
         transporterTypeId: z.string().default(""),
         routeKey: z.string().trim().max(160).default(""),
+        locationId: z.string().max(100).default(""),
+        zone: z.enum(["", "CITY", "OUTSIDE_CITY"]).default(""),
         amount: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),
         currency: z.literal("GEL").default("GEL"),
         isActive: z.boolean(),
@@ -126,13 +175,35 @@ export async function configurePrice(input: unknown) {
     "INVALID_ROUTE_RULE",
   );
   data.routeKey = normalizeRoute(data.routeKey);
+  ensure(!data.zone || data.locationId, 400, "LOCATION_REQUIRED");
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(7721966)`;
+    const service = await tx.service.findUnique({
+      where: { id: data.serviceId },
+      select: { locationPricing: true },
+    });
+    ensure(service, 404, "NOT_FOUND");
+    // A location rule on a service without location pricing could never match a booking.
+    // A general rule on a location-priced service stays valid: it prices bookings made
+    // while no location is active, so existing tariffs keep working until locations exist.
+    ensure(
+      service.locationPricing || !data.locationId,
+      400,
+      "VALIDATION_FAILED",
+    );
+    if (data.locationId)
+      ensure(
+        await tx.serviceLocation.count({ where: { id: data.locationId } }),
+        404,
+        "NOT_FOUND",
+      );
     const values = {
       serviceId: data.serviceId,
       categoryId: data.categoryId || null,
       transporterTypeId: data.transporterTypeId || null,
       routeKey: data.routeKey,
+      locationId: data.locationId || null,
+      zone: data.zone || null,
       amount: data.amount,
       currency: data.currency,
       isActive: data.isActive,
@@ -149,6 +220,8 @@ export async function configurePrice(input: unknown) {
             categoryId: values.categoryId,
             transporterTypeId: values.transporterTypeId,
             routeKey: values.routeKey,
+            locationId: values.locationId,
+            zone: values.zone,
             isActive: true,
           },
         })),
@@ -200,6 +273,8 @@ export async function setBookingPrice(id: string, input: unknown) {
         status: true,
         pickup: true,
         destination: true,
+        serviceLocationId: true,
+        locationZone: true,
       },
     });
     ensure(booking && booking.version === data.version, 409, "CONFLICT");
@@ -213,6 +288,8 @@ export async function setBookingPrice(id: string, input: unknown) {
     const rule = await priceRule(tx, {
       ...data,
       routeKey: routeKey(booking.pickup, booking.destination),
+      locationId: booking.serviceLocationId ?? "",
+      zone: booking.locationZone ?? "",
     });
     ensure(rule, 409, "PRICE_NOT_CONFIGURED");
     await tx.booking.update({

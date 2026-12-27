@@ -14,8 +14,10 @@ function Label({
   x,
   y,
   tier,
+  muted,
   children,
 }: {
+  muted?: boolean;
   label: MapLabel;
   x: number;
   y: number;
@@ -24,7 +26,7 @@ function Label({
 }) {
   return (
     <text
-      className={`gm-label gm-tier-${tier}`}
+      className={`gm-label gm-tier-${tier}${muted ? " gm-muted" : ""}`}
       x={x + label.dx}
       y={y + label.dy}
       textAnchor={label.anchor}
@@ -34,24 +36,37 @@ function Label({
   );
 }
 
-/** Map of Georgia with its main cities. Decorative routes do not represent scheduled services. */
+/**
+ * Map of Georgia with its main cities. The animated routes are decorative and do not
+ * represent scheduled services. With `covered`, only those cities glow and pulse as served;
+ * every other city keeps a quiet marker.
+ */
 export function GeorgiaMap({
   language,
   title,
+  covered,
 }: {
   language: Locale;
   title: string;
+  /** Map city ids with confirmed coverage (active service locations). */
+  covered?: readonly string[];
 }) {
-  const names = mapCities.map((city) => city.name[language]).join(", ");
+  const served = covered ? new Set(covered) : null,
+    state = (id: string) =>
+      served ? (served.has(id) ? " gm-served" : " gm-muted") : "",
+    named = served
+      ? mapCities.filter((city) => served.has(city.id))
+      : mapCities,
+    names = named.map((city) => city.name[language]).join(", ");
   return (
     <svg
-      className="georgia-map"
+      className={`georgia-map${served ? " gm-coverage" : ""}`}
       viewBox={mapViewBox}
       role="img"
-      aria-labelledby="georgia-map-title"
+      // aria-label rather than <title>: screen readers still hear the cities, without a hover tooltip.
+      aria-label={names ? `${title}: ${names}` : title}
       preserveAspectRatio="xMidYMid meet"
     >
-      <title id="georgia-map-title">{`${title}: ${names}`}</title>
       <defs>
         <linearGradient id="gm-land" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#1b3156" />
@@ -78,14 +93,18 @@ export function GeorgiaMap({
         ))}
       </g>
       <g className="gm-markers">
-        {mapCities.map((city) => (
-          <g key={city.id} className={`gm-city gm-tier-${city.tier}`}>
-            {city.tier === 0 && (
+        {mapCities.map((city, index) => (
+          <g
+            key={city.id}
+            className={`gm-city gm-tier-${city.tier}${state(city.id)}`}
+          >
+            {(served ? served.has(city.id) : city.tier === 0) && (
               <circle cx={city.x} cy={city.y} r={22} fill="url(#gm-glow)" />
             )}
-            {city.tier < 2 && (
+            {(city.tier < 2 || served?.has(city.id)) && (
               <circle
                 className="gm-ring"
+                style={{ animationDelay: `${(index % 6) * -0.5}s` }}
                 cx={city.x}
                 cy={city.y}
                 r={markerRadius[city.tier] + 4}
@@ -104,6 +123,7 @@ export function GeorgiaMap({
         {mapCities.map((city) => (
           <Label
             key={city.id}
+            muted={served !== null && !served.has(city.id)}
             label={city.label}
             x={city.x}
             y={city.y}
@@ -119,6 +139,7 @@ export function GeorgiaMap({
             city.mobile && (
               <Label
                 key={city.id}
+                muted={served !== null && !served.has(city.id)}
                 label={city.mobile}
                 x={city.x}
                 y={city.y}

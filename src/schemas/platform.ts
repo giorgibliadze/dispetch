@@ -20,6 +20,8 @@ export const permissions = [
   "BOOKING_STATUS",
   "DRIVER_READ",
   "DRIVER_REVIEW",
+  "CUSTOMER_ACCOUNT_READ",
+  "CUSTOMER_ACCOUNT_WRITE",
 ] as const;
 export const registration = z
   .object({
@@ -39,16 +41,33 @@ export const registration = z
     path: ["passwordConfirmation"],
     message: "Passwords do not match",
   });
+export const authAreas = ["driver", "management", "customer"] as const;
 export const login = z
   .object({
     email,
     password: z.string().min(1).max(128),
-    area: z.enum(["driver", "management"]),
+    area: z.enum(authAreas),
   })
   .strict();
 export const forgot = z
-  .object({ email, area: z.enum(["driver", "management"]).default("driver") })
+  .object({ email, area: z.enum(authAreas).default("driver") })
   .strict();
+/** Self-service customer accounts: the role is fixed server-side and never accepted from input. */
+export const customerRegistration = z
+  .object({
+    firstName: name,
+    lastName: name,
+    phone,
+    email,
+    password,
+    passwordConfirmation: z.string(),
+    privacyAccepted: z.literal(true),
+  })
+  .strict()
+  .refine((data) => data.password === data.passwordConfirmation, {
+    path: ["passwordConfirmation"],
+    message: "Passwords do not match",
+  });
 export const resetPassword = z
   .object({
     token: z.string().min(20).max(128),

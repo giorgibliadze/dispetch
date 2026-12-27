@@ -23,53 +23,6 @@ const copy = {
     "Карта Грузии с крупными городами",
   ],
   photoCredit: ["Photos", "ფოტოები", "Фото"],
-  nationwideTitle: [
-    "Anywhere in Georgia",
-    "საქართველოს ნებისმიერი მიმართულებით",
-    "В любую точку Грузии",
-  ],
-  nationwideBody: [
-    "Plan your trip with ease and enjoy comfortable transportation services.",
-    "დაგეგმეთ მგზავრობა მარტივად და ისარგებლეთ კომფორტული სატრანსპორტო მომსახურებით.",
-    "Легко планируйте поездку и пользуйтесь комфортными транспортными услугами.",
-  ],
-  nationwideCta: ["Book a trip", "დაჯავშნე მგზავრობა", "Забронировать поездку"],
-  comfortTitle: [
-    "Comfort on every trip",
-    "კომფორტი ყოველ მგზავრობაზე",
-    "Комфорт в каждой поездке",
-  ],
-  comfortBody: [
-    "Travel comfortably with services tailored to your needs.",
-    "იმგზავრეთ კომფორტულად და ისარგებლეთ თქვენს საჭიროებებზე მორგებული მომსახურებით.",
-    "Путешествуйте с комфортом и пользуйтесь услугами, подобранными под ваши потребности.",
-  ],
-  comfortCta: ["View services", "სერვისების ნახვა", "Посмотреть услуги"],
-  comfortAlt: [
-    "A car on a mountain road below Mount Kazbek, Georgia",
-    "ავტომობილი მთის გზაზე, მყინვარწვერის ძირას",
-    "Автомобиль на горной дороге у подножия Казбека, Грузия",
-  ],
-  transferTitle: [
-    "Reliable service, any time",
-    "საიმედო მომსახურება ნებისმიერ დროს",
-    "Надёжный сервис в любое время",
-  ],
-  transferBody: [
-    "Easily plan your transfer and trip to the destination you need.",
-    "მარტივად დაგეგმეთ თქვენი ტრანსფერი და მგზავრობა სასურველი მიმართულებით.",
-    "Легко планируйте трансфер и поездку в нужном направлении.",
-  ],
-  transferCta: [
-    "Book a transfer",
-    "დაჯავშნე ტრანსფერი",
-    "Забронировать трансфер",
-  ],
-  transferAlt: [
-    "A professional driver loading a passenger's suitcase into a sedan",
-    "პროფესიონალი მძღოლი მგზავრის ჩემოდანს ავტომობილში ათავსებს",
-    "Профессиональный водитель загружает чемодан пассажира в седан",
-  ],
   bookingIntro: [
     "Choose a service, add the details and send your request.",
     "აირჩიეთ მომსახურება, მიუთითეთ დეტალები და გაგზავნეთ მოთხოვნა.",
@@ -222,6 +175,101 @@ const copy = {
     "თქვენს ანგარიშს ამ გვერდზე წვდომა არ აქვს.",
     "У вашего аккаунта нет доступа к этой странице.",
   ],
+  registeredCustomersIntro: [
+    "Self-registered customer accounts: status, activity and safe account management.",
+    "თვითრეგისტრირებული მომხმარებლების ანგარიშები: სტატუსი, აქტივობა და უსაფრთხო მართვა.",
+    "Аккаунты самостоятельно зарегистрированных клиентов: статус, активность и управление.",
+  ],
+  registeredCustomerRecordIntro: [
+    "Account details, bookings and the history of administrative changes.",
+    "ანგარიშის მონაცემები, შეკვეთები და ადმინისტრაციული ცვლილებების ისტორია.",
+    "Данные аккаунта, заказы и история административных изменений.",
+  ],
+  accountOrdersIntro: [
+    "Your bookings and their current status, newest first.",
+    "თქვენი შეკვეთები და მათი მიმდინარე სტატუსი.",
+    "Ваши заказы и их текущий статус.",
+  ],
+  accountOrderIntro: [
+    "Order details as recorded by our dispatch team. Contact us to change anything.",
+    "შეკვეთის დეტალები. ცვლილებისთვის დაუკავშირდით დისპეჩერს.",
+    "Детали заказа. Для изменений свяжитесь с диспетчером.",
+  ],
+  accountSettingsIntro: [
+    "Change your password and sign out of other devices.",
+    "შეცვალეთ პაროლი და გამოდით სხვა მოწყობილობებიდან.",
+    "Смените пароль и выйдите на других устройствах.",
+  ],
+  customerLoginIntro: [
+    "Sign in to follow your orders and book faster.",
+    "შედით ანგარიშზე შეკვეთების სანახავად და სწრაფი დაჯავშნისთვის.",
+    "Войдите, чтобы отслеживать заказы и бронировать быстрее.",
+  ],
+  customerRegisterIntro: [
+    "Create a customer account to see all your orders in one place.",
+    "შექმენით ანგარიში და ნახეთ ყველა შეკვეთა ერთ სივრცეში.",
+    "Создайте аккаунт, чтобы видеть все заказы в одном месте.",
+  ],
+  customerRecoveryIntro: [
+    "Enter your email and we will send a link to reset your password.",
+    "მიუთითეთ ელფოსტა და გამოგიგზავნით პაროლის აღდგენის ბმულს.",
+    "Укажите email, и мы отправим ссылку для сброса пароля.",
+  ],
+  customerResetIntro: [
+    "Choose a new password for your customer account.",
+    "შეარჩიეთ ახალი პაროლი თქვენი ანგარიშისთვის.",
+    "Выберите новый пароль для аккаунта.",
+  ],
+  coverageTitle: [
+    "Service across Georgia",
+    "მომსახურება საქართველოს მასშტაბით",
+    "Обслуживание по всей Грузии",
+  ],
+  coverageBody: [
+    "Towing, fuel delivery and roadside help. Highlighted cities have confirmed coverage.",
+    "ევაკუაცია, საწვავის მიწოდება და გზაზე დახმარება. მონიშნულ ქალაქებში მომსახურება დადასტურებულია.",
+    "Эвакуация, доставка топлива и помощь на дороге. В отмеченных городах обслуживание подтверждено.",
+  ],
+  coverageCta: ["Our services", "ჩვენი სერვისები", "Наши услуги"],
+  coverageServed: [
+    "Confirmed coverage",
+    "დადასტურებული დაფარვა",
+    "Подтверждённое покрытие",
+  ],
+  coverageOther: ["Other cities", "სხვა ქალაქები", "Другие города"],
+  towTitle: [
+    "Reliable towing service",
+    "საიმედო საევაკუაციო მომსახურება",
+    "Надёжная эвакуация",
+  ],
+  towBody: [
+    "Tow trucks and flatbeds for cars that cannot drive, loaded and secured by experienced drivers.",
+    "ევაკუატორები და პლატფორმები გაუმართავი ავტომობილებისთვის — გამოცდილი მძღოლები უსაფრთხოდ ტვირთავენ და ამაგრებენ.",
+    "Эвакуаторы и платформы для неисправных авто — опытные водители бережно грузят и закрепляют машину.",
+  ],
+  towCta: ["Call a tow truck", "ევაკუატორის გამოძახება", "Вызвать эвакуатор"],
+  towAlt: [
+    "A tow operator loading a pickup truck onto a flatbed tow truck",
+    "ევაკუატორის ოპერატორი პიკაპს პლატფორმაზე ტვირთავს",
+    "Оператор эвакуатора грузит пикап на платформу",
+  ],
+  assistTitle: [
+    "Help when you need it",
+    "დახმარება მაშინ, როცა გჭირდება",
+    "Помощь, когда она нужна",
+  ],
+  assistBody: [
+    "A flat battery, a puncture or an empty tank: request roadside help or fuel delivery.",
+    "დამჯდარი აკუმულატორი, დაზიანებული საბურავი თუ დამთავრებული საწვავი — მოითხოვეთ გზაზე დახმარება ან საწვავის მიწოდება.",
+    "Сел аккумулятор, пробито колесо или закончилось топливо — вызовите помощь на дороге или доставку топлива.",
+  ],
+  assistCta: ["Request help", "დახმარების მოთხოვნა", "Запросить помощь"],
+  assistAlt: [
+    "A driver calling for help beside a broken-down car on a country road",
+    "მძღოლი გაფუჭებულ ავტომობილთან გზის პირას დახმარებას იძახებს",
+    "Водитель вызывает помощь у сломавшегося автомобиля на загородной дороге",
+  ],
+  bookService: ["Book a service", "დაჯავშნე მომსახურება", "Заказать услугу"],
 } as const;
 
 export function heroCopy(language: Locale) {

@@ -1,4 +1,8 @@
 import { sectionHero } from "../hero/section-hero";
+import {
+  RegisteredCustomerDetails,
+  RegisteredCustomers,
+} from "../management/registered-customers";
 import { AnalyticsHeaderControl } from "../analytics/kpi-overview";
 import "../management/records.css";
 import {
@@ -22,16 +26,18 @@ import { db } from "@/lib/db";
 import { QueryControls } from "../management/query-controls";
 import { EmployeeManagement } from "../management/employees";
 import "../management/management.css";
+import "../management/features.css";
 import { ManagementReport } from "../management/reports";
 import { EditDialog } from "../management/edit-dialog";
 import { ExpandableRow } from "../management/expandable-row";
+import { DownloadLink } from "../management/download-link";
 import { RowDetails, ExpandHeader, col } from "../management/row-details";
 import { RecordCount, ViewActions, queryHref } from "../management/table-tools";
 import { ManagementBookingForm } from "../management/booking-form";
 import { publicServices } from "@/server/business/catalog";
 import { publicCategories } from "@/server/public-platform/catalog";
 import { Services } from "@/components/business/services";
-import { Pricing } from "@/components/business/pricing";
+import { Pricing, ServiceLocations } from "@/components/business/pricing";
 import { Customers } from "@/components/business/customers";
 import { Exports } from "@/components/business/exports";
 import { Capabilities } from "@/components/business/capabilities";
@@ -98,6 +104,7 @@ export async function ManagementScreen(
     "finance",
     "contact-messages",
     "audit",
+    "registered-customers",
   ].includes(path[0]);
   params = Object.fromEntries(
     Object.entries(params)
@@ -128,7 +135,9 @@ export async function ManagementScreen(
         ? "DRIVER_READ"
         : section === "contact-messages"
           ? "BOOKING_READ"
-          : undefined;
+          : section === "registered-customers"
+            ? "CUSTOMER_ACCOUNT_READ"
+            : undefined;
   const user = await requirePage(
       ownerOnly ? ["OWNER"] : ["OWNER", "DISPATCHER"],
       "/management/login",
@@ -151,18 +160,33 @@ export async function ManagementScreen(
       "audit",
       "vehicle-categories",
       "contact-messages",
+      "registered-customers",
     ].includes(section) ||
     path.length > 2 ||
-    (id && !["bookings", "drivers", "customers"].includes(section))
+    (id &&
+      !["bookings", "drivers", "customers", "registered-customers"].includes(
+        section,
+      ))
   )
     notFound();
   let content;
   if (section === "services")
     content = <Services language={language} params={params} />;
   else if (section === "prices")
-    content = <Pricing language={language} params={params} />;
+    content = (
+      <>
+        <Pricing language={language} params={params} />
+        <ServiceLocations language={language} params={params} />
+      </>
+    );
   else if (section === "customers")
     content = <Customers language={language} id={id} params={params} />;
+  else if (section === "registered-customers")
+    content = id ? (
+      <RegisteredCustomerDetails id={id} language={language} actor={user} />
+    ) : (
+      <RegisteredCustomers language={language} params={params} actor={user} />
+    );
   else if (section === "vehicle-categories")
     content = <CategoryManagement language={language} params={params} />;
   else if (section === "contact-messages")
@@ -226,6 +250,24 @@ export async function ManagementScreen(
           <BookingSearch language={language} params={params} />
           {user.role === "OWNER" && (
             <Exports dataset="bookings" language={language} />
+          )}
+          {user.role === "OWNER" && (
+            <DownloadLink
+              language={language}
+              label={t("exportFilteredXlsx")}
+              href={`/api/management/exports?${new URLSearchParams({
+                ...Object.fromEntries(
+                  Object.entries(params).filter(
+                    (e): e is [string, string] =>
+                      !!e[1] &&
+                      !["page", "detail", "edit", "detailPage"].includes(e[0]),
+                  ),
+                ),
+                dataset: "bookings",
+                format: "xlsx",
+                scope: "filtered",
+              })}`}
+            />
           )}{" "}
           {hasPermission(user, "BOOKING_WRITE") && (
             <Link className="primary" href="/management/bookings/new">
@@ -613,7 +655,13 @@ export async function ManagementScreen(
       language={language}
       user={user}
       area="management"
-      title={t(section === "prices" ? "fixedPrices" : section)}
+      title={t(
+        section === "prices"
+          ? "fixedPrices"
+          : section === "registered-customers"
+            ? "registeredCustomers"
+            : section,
+      )}
       description={
         section === "analytics" ? t("kpiSubtitle") : hero.description
       }

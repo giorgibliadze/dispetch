@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { iconColors } from "../lib/icon-palette";
 import { phone, email, publicBooking } from "./platform";
 const text = (max: number) => z.string().trim().min(1).max(max);
 export const availabilityValues = ["AVAILABLE", "BUSY", "UNAVAILABLE"] as const;
@@ -47,6 +48,8 @@ const categoryFields = {
     .default(""),
   sortOrder: z.coerce.number().int().min(0).max(9999),
   isActive: z.boolean(),
+  /** Brand colour for monochrome uploaded icons; empty keeps the original colours. */
+  iconColor: z.enum(["", ...iconColors]).default(""),
 };
 export const categoryCreate = z.object(categoryFields).strict();
 export const categoryEdit = z

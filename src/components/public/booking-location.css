@@ -1,0 +1,25 @@
+.booking-flow .location-choice {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 4px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.booking-flow .location-choice legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.booking-flow .zone-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.booking-flow .zone-options .choice {
+  flex: 1 1 220px;
+}
+.booking-flow .category-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

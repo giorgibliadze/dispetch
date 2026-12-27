@@ -3,6 +3,7 @@ import { BookingWizard } from "@/components/public/booking-wizard";
 import { locale } from "@/server/platform/locale";
 import { translator } from "@/lib/platform-i18n";
 import { heroCopy } from "@/lib/hero-copy";
+import { bookingAccount } from "@/server/account/booking-account";
 import flatbed from "../../../public/images/about/flatbed-transport.webp";
 export default async function Page({
   searchParams,
@@ -15,7 +16,8 @@ export default async function Page({
 }) {
   const language = await locale(),
     t = translator(language),
-    params = await searchParams;
+    params = await searchParams,
+    account = await bookingAccount();
   return (
     <Shell
       language={language}
@@ -29,6 +31,7 @@ export default async function Page({
       <section className="doc-card">
         <BookingWizard
           language={language}
+          account={account}
           initialService={
             typeof params.serviceId === "string" ? params.serviceId : ""
           }

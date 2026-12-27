@@ -13,9 +13,11 @@ import {
 } from "@/lib/public-types";
 import { vehicleBodies } from "@/schemas/business";
 import { DriverCard } from "./driver-card";
+import { CategoryIcon } from "../ui/category-icon";
 import { notifyDataChanged } from "@/lib/data-sync";
 import { tbilisiDay } from "@/server/business/time";
 import styles from "./business-booking.module.css";
+import "./booking-location.css";
 type Named = { id: string; nameKa: string; nameEn: string; nameRu: string };
 type Service = Named & {
   code: string;
@@ -27,6 +29,7 @@ type Service = Named & {
   requiresCategory: boolean;
   requiresContainer: boolean;
   durationMinutes: number;
+  locationPricing: boolean;
 };
 type Catalog = {
   phone: string;
@@ -34,6 +37,7 @@ type Catalog = {
   emergencyAlwaysAvailable: boolean;
   services: Service[];
   transporters: Named[];
+  locations: Named[];
   privacy: { retentionDays: number; notice: string } | null;
 };
 type Day = { date: string; state: string; slots: string[] };
@@ -67,14 +71,26 @@ const steps = [
   "summary",
   "stepSuccess",
 ];
+export type BookingAccount = {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email: string;
+};
 export function BookingWizard({
   language,
   management = false,
   initialService = "",
   initialCategory = "",
   initialDriver = "",
+  account = null,
 }: {
   language: Locale;
+  /**
+   * Signed-in customer: contact details are pre-filled. The booking is linked to the
+   * account on the server from the session, never from these fields.
+   */
+  account?: BookingAccount | null;
   management?: boolean;
   initialService?: string;
   initialCategory?: string;
@@ -90,6 +106,8 @@ export function BookingWizard({
     [serviceId, setServiceId] = useState(""),
     [categoryId, setCategoryId] = useState(initialCategory),
     [transporter, setTransporter] = useState(""),
+    [locationId, setLocationId] = useState(""),
+    [zone, setZone] = useState<"" | "CITY" | "OUTSIDE_CITY">(""),
     [body, setBody] = useState("SEDAN"),
     [starts, setStarts] = useState(true),
     [drives, setDrives] = useState(true),
@@ -102,7 +120,17 @@ export function BookingWizard({
     [time, setTime] = useState(""),
     [days, setDays] = useState<Day[]>([]),
     [calendarFrom, setCalendarFrom] = useState(tbilisiDay()),
-    [details, setDetails] = useState(defaults),
+    [details, setDetails] = useState(() =>
+      account
+        ? {
+            ...defaults,
+            firstName: account.firstName,
+            lastName: account.lastName,
+            customerPhone: account.phone,
+            customerEmail: account.email,
+          }
+        : defaults,
+    ),
     [identity, setIdentity] = useState<File | null>(null),
     [photos, setPhotos] = useState<File[]>([]),
     [preview, setPreview] = useState(""),
@@ -111,11 +139,14 @@ export function BookingWizard({
     [reference, setReference] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [loading, setLoading] = useState(false);
+    [loading, setLoading] = useState(false),
+    customer = account !== null;
   const key = useRef(""),
     pending = useRef(false),
     heading = useRef<HTMLHeadingElement>(null);
   const service = catalog?.services.find((s) => s.id === serviceId),
+    located = !!service?.locationPricing && !!catalog?.locations.length,
+    location = catalog?.locations.find((l) => l.id === locationId),
     category = categories.find((c) => c.id === categoryId),
     driver =
       (selectedDriver?.id === driverId ? selectedDriver : null) ||
@@ -257,6 +288,8 @@ export function BookingWizard({
             vehicleCategoryId: service?.requiresCategory ? categoryId : "",
             transporterTypeId: transporter,
             routeKey: "",
+            locationId: located ? locationId : "",
+            zone: located ? zone : "",
             pickup: details.pickup,
             destination: details.destination,
           }),
@@ -295,6 +328,8 @@ export function BookingWizard({
       engineStarts: service.requiresVehicle ? starts : null,
       vehicleDrives: service.requiresVehicle ? drives : null,
       routeKey: "",
+      serviceLocationId: located ? locationId : "",
+      locationZone: located ? zone || null : null,
       expectedPriceRuleId: quote.priceRuleId,
       expectedPrice: quote.amount,
     };
@@ -484,7 +519,10 @@ export function BookingWizard({
                     />
                   </div>
                   <div className="driver-body">
-                    <h3>{categoryText(item, "name", language)}</h3>
+                    <h3 className="category-title">
+                      <CategoryIcon category={item} size="sm" />
+                      {categoryText(item, "name", language)}
+                    </h3>
                     <p>{categoryText(item, "description", language)}</p>
                   </div>
                 </label>
@@ -554,7 +592,52 @@ export function BookingWizard({
               </ManagedSelect>
             </label>
           )}
-          {actions(3, !!service?.requiresCategory && !category)}
+          {located && (
+            <fieldset className="location-choice">
+              <legend>{t("serviceAreaChoice")}</legend>
+              <label>
+                {t("locationId")}
+                <ManagedSelect
+                  name="serviceLocationId"
+                  required
+                  value={locationId}
+                  onChange={(e) => {
+                    setLocationId(e.target.value);
+                    setQuote(null);
+                  }}
+                >
+                  <option value="">—</option>
+                  {catalog!.locations.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {name(row)}
+                    </option>
+                  ))}
+                </ManagedSelect>
+              </label>
+              <div className="zone-options" role="radiogroup">
+                {(["CITY", "OUTSIDE_CITY"] as const).map((value) => (
+                  <label className="choice" key={value}>
+                    <input
+                      type="radio"
+                      name="locationZone"
+                      value={value}
+                      checked={zone === value}
+                      onChange={() => {
+                        setZone(value);
+                        setQuote(null);
+                      }}
+                    />
+                    {t(value === "CITY" ? "fuelInCity" : "fuelOutsideCity")}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {actions(
+            3,
+            (!!service?.requiresCategory && !category) ||
+              (located && (!locationId || !zone)),
+          )}
         </>
       )}
       {step === 3 && (
@@ -979,6 +1062,12 @@ export function BookingWizard({
           <p>
             {details.pickup} → {details.destination}
           </p>
+          {located && location && (
+            <p>
+              {t("locationId")}: {name(location)} ·{" "}
+              {t(zone === "CITY" ? "fuelInCity" : "fuelOutsideCity")}
+            </p>
+          )}
           <p>
             {date} {time} · Asia/Tbilisi · {service?.durationMinutes}{" "}
             {t("minutes")}
@@ -1019,6 +1108,11 @@ export function BookingWizard({
             {t("reference")}: <strong>{reference}</strong>
           </h3>
           <p>{t("requestNotConfirmed")}</p>
+          {customer && (
+            <Link className="primary" href="/account/orders">
+              {t("myOrders")}
+            </Link>
+          )}
           <Link
             className="ghost"
             href={management ? "/management/bookings" : "/"}

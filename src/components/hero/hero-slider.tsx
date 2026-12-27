@@ -12,6 +12,7 @@ import {
 } from "react";
 import {
   ArrowRight,
+  CalendarCheck,
   ChevronLeft,
   ChevronRight,
   Pause,
@@ -39,6 +40,7 @@ export function HeroSlider({
   slides,
   labels,
   credit,
+  action,
 }: {
   /** Page heading for assistive technology; slide titles are level-two headings. */
   heading: string;
@@ -53,6 +55,8 @@ export function HeroSlider({
     play: string;
   };
   credit?: ReactNode;
+  /** Persistent call to action, shown above every slide. */
+  action?: { label: string; href: string };
 }) {
   const count = slides.length;
   const [active, setActive] = useState(0);
@@ -236,6 +240,12 @@ export function HeroSlider({
           <ChevronRight size={18} aria-hidden="true" />
         </button>
       </div>
+      {action && (
+        <a className="hero-book" href={action.href}>
+          <CalendarCheck size={20} aria-hidden="true" />
+          <span>{action.label}</span>
+        </a>
+      )}
       {credit && <p className="hero-credit">{credit}</p>}
     </section>
   );

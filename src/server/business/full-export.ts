@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { Prisma } from "@prisma/client";
 import ExcelJS from "exceljs";
 import { db } from "@/lib/db";
-import { csv, spreadsheetText } from "./export-format";
+import { csv, spreadsheetCell } from "./export-format";
 import { reveal } from "./protection";
 export function exportAllRecords(
   actorId: string,
@@ -211,7 +211,16 @@ export function exportAllRecords(
                 sheetNumber++;
                 current = sheet();
               }
-              current!.addRow(row.map(spreadsheetText)).commit();
+              current!
+                .addRow(
+                  row.map((value, index) =>
+                    // Amounts are numbers in Excel; CSV keeps the fixed two-decimal text.
+                    dataset === "finance" && index === 2 && value !== ""
+                      ? Number(value)
+                      : spreadsheetCell(value),
+                  ),
+                )
+                .commit();
               sheetRows++;
             }
           } else if (!output.write(csv(rows).replace(/^\uFEFF/, "")))

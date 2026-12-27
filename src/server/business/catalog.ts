@@ -2,6 +2,7 @@ import { activeEquipment } from "./capabilities";
 import "server-only";
 import { company } from "@/lib/company";
 import { db } from "@/lib/db";
+import { activeLocations } from "./locations";
 export const serviceSelect = {
   id: true,
   code: true,
@@ -17,13 +18,14 @@ export const serviceSelect = {
   requiresContainer: true,
   durationMinutes: true,
   slotIntervalMinutes: true,
+  locationPricing: true,
 } as const;
 export async function publicServices() {
-  const [services, transporters, settings] = await Promise.all([
+  const [services, transporters, settings, locations] = await Promise.all([
     db.service.findMany({
       where: { isActive: true },
       select: serviceSelect,
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     }),
     db.transporterType.findMany({
       where: { isActive: true },
@@ -43,6 +45,7 @@ export async function publicServices() {
         emergencyAlwaysAvailable: true,
       },
     }),
+    activeLocations(),
   ]);
   const contact = company("en");
   return {
@@ -50,6 +53,7 @@ export async function publicServices() {
     phoneHref: contact.phoneHref,
     services,
     transporters,
+    locations,
     privacy:
       settings?.documentRetentionDays && settings.retentionPolicy
         ? {

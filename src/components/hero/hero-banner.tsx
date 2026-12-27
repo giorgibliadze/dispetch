@@ -25,6 +25,8 @@ export type HeroBannerProps = {
     /** Optional caption badge, e.g. "Illustrative photograph". */
     label?: string;
   };
+  /** Decorative side photograph for the compact variant (hidden on phones). */
+  visual?: StaticImageData;
   /** feature: public pages; compact: the same design at workspace height. */
   variant?: "feature" | "compact";
   size?: "sm" | "md" | "lg";
@@ -45,6 +47,7 @@ export function HeroBanner({
   actions,
   note,
   image,
+  visual,
   variant = "feature",
   size = "md",
   id = "page-hero-title",
@@ -53,7 +56,21 @@ export function HeroBanner({
     // Same navy foundation as the public banners, compact for workspace pages. The `intro`
     // class keeps the established page-header hooks (spacing, analytics layout) working.
     return (
-      <section className="intro hero-banner hero-compact" aria-labelledby={id}>
+      <section
+        className={`intro hero-banner hero-compact${visual ? " has-visual" : ""}`}
+        aria-labelledby={id}
+      >
+        {visual && (
+          <div className="hero-compact-visual" aria-hidden="true">
+            <Image
+              src={visual}
+              alt=""
+              fill
+              placeholder="blur"
+              sizes="(max-width: 680px) 1px, 520px"
+            />
+          </div>
+        )}
         <div className="hero-compact-copy">
           {icon && <span className="hero-icon">{icon}</span>}
           <div>

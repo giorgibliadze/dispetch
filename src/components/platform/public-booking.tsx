@@ -1,5 +1,8 @@
 "use client";
-import { BookingWizard } from "@/components/public/booking-wizard";
+import {
+  BookingWizard,
+  type BookingAccount,
+} from "@/components/public/booking-wizard";
 
 import { useEffect, useRef } from "react";
 import { type Field } from "./api-form";
@@ -8,8 +11,10 @@ import { referenceCopy } from "@/lib/reference-copy";
 export function PublicBooking({
   language,
   fields: unusedFields,
+  account = null,
 }: {
   language: Locale;
+  account?: BookingAccount | null;
   fields: Field[];
 }) {
   void unusedFields;
@@ -57,7 +62,7 @@ export function PublicBooking({
             ×
           </button>
         </div>
-        <BookingWizard language={language} />
+        <BookingWizard language={language} account={account} />
       </dialog>
     </>
   );

@@ -218,3 +218,9 @@ export const mapRoutes = [
   "M693.4 372.1Q699.1 388.0 713.7 396.6",
   "M693.4 372.1Q683.9 390.6 688.4 410.9",
 ];
+
+/** Cities shown as served on the homepage map: every city except Sokhumi and Tskhinvali. */
+const unservedMapCities = new Set(["sokhumi", "tskhinvali"]);
+export const servedMapCities = mapCities
+  .filter((city) => !unservedMapCities.has(city.id))
+  .map((city) => city.id);

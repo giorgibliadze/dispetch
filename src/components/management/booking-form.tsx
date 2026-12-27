@@ -32,6 +32,7 @@ export function ManagementBookingForm({
     dirty = useRef(false),
     pending = useRef(false);
   const service = catalog.services.find((s) => s.id === serviceId),
+    located = !!service?.locationPricing && catalog.locations.length > 0,
     name = (r: { nameKa: string; nameEn: string; nameRu: string }) =>
       language === "ka" ? r.nameKa : language === "ru" ? r.nameRu : r.nameEn;
   useEffect(
@@ -80,6 +81,8 @@ export function ManagementBookingForm({
               transporterTypeId: get("transporterTypeId"),
               pickup: get("pickup"),
               destination: get("destination"),
+              locationId: located ? get("serviceLocationId") : "",
+              zone: located ? get("locationZone") : "",
             }),
         );
       const q = await r.json();
@@ -119,6 +122,8 @@ export function ManagementBookingForm({
         customerNote: get("customerNote"),
         internalNotes: get("internalNotes"),
         routeKey: "",
+        serviceLocationId: located ? get("serviceLocationId") : "",
+        locationZone: located ? get("locationZone") || null : null,
         expectedPriceRuleId: q.priceRuleId,
         expectedPrice: q.amount,
         serviceDetails:
@@ -230,6 +235,29 @@ export function ManagementBookingForm({
               ))}
             </ManagedSelect>
           </label>
+          {located && (
+            <>
+              <label className="field">
+                {t("locationId")} *
+                <ManagedSelect name="serviceLocationId" required>
+                  <option value="">—</option>
+                  {catalog.locations.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {name(r)}
+                    </option>
+                  ))}
+                </ManagedSelect>
+              </label>
+              <label className="field">
+                {t("zone")} *
+                <ManagedSelect name="locationZone" required>
+                  <option value="">—</option>
+                  <option value="CITY">{t("fuelInCity")}</option>
+                  <option value="OUTSIDE_CITY">{t("fuelOutsideCity")}</option>
+                </ManagedSelect>
+              </label>
+            </>
+          )}
           {input("pickup")}
           {input(
             "destination",

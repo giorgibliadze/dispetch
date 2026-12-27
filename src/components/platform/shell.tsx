@@ -10,6 +10,7 @@ import { ApiForm } from "./api-form";
 import { WorkspaceFrame } from "./workspace-frame";
 import { HeroBanner, type HeroBannerProps } from "../hero/hero-banner";
 import { heroCopy } from "@/lib/hero-copy";
+import towBanner from "../../../public/images/hero/tow-banner.webp";
 export function Shell({
   children,
   language,
@@ -24,7 +25,7 @@ export function Shell({
   children: ReactNode;
   language: Locale;
   user?: Actor;
-  area?: "public" | "driver" | "management";
+  area?: "public" | "driver" | "management" | "account";
   title: string;
   action?: ReactNode;
   description?: string;
@@ -46,45 +47,68 @@ export function Shell({
           ["about", "/about", "ⓘ"],
           ["contact", "/contact", "✉"],
           ["drivers", "/drivers", "▰"],
+          ["myAccount", "/account/orders", "◉"],
         ]
-      : area === "driver"
+      : area === "account"
         ? [
-            ["dashboard", "/driver/dashboard", "▦"],
-            ["bookings", "/driver/bookings", "▤"],
-            ["profile", "/driver/profile", "▰"],
-            ["settings", "/driver/settings", "⚙"],
+            ["myOrders", "/account/orders", "▤"],
+            ["bookService", "/#booking", "＋"],
+            ["accountSettings", "/account/settings", "⚙"],
+            ["home", "/", "▦"],
           ]
-        : [
-            ["dashboard", "/management/dashboard", "▦"],
-            ...(user && hasPermission(user, "BOOKING_READ")
-              ? [
-                  ["bookings", "/management/bookings", "▤"],
-                  ["contactMessages", "/management/contact-messages", "✉"],
-                ]
-              : []),
-            ...(user && hasPermission(user, "DRIVER_READ")
-              ? [["drivers", "/management/drivers", "▰"]]
-              : []),
-            ...(user?.role === "OWNER"
-              ? [
-                  ["customers", "/management/customers", "▧"],
-                  ["fixedPrices", "/management/prices", "₾"],
-                  ["services", "/management/services", "▦"],
-                  ["finance", "/management/finance", "₾"],
-                  ["analytics", "/management/analytics", "▥"],
-                  ["employees", "/management/users", "▧"],
-                  ["vehicleCategories", "/management/vehicle-categories", "▦"],
-                  ["legacy", "/management/workspace", "◈"],
-                ]
-              : []),
-            ["settings", "/management/settings", "⚙"],
-          ];
+        : area === "driver"
+          ? [
+              ["dashboard", "/driver/dashboard", "▦"],
+              ["bookings", "/driver/bookings", "▤"],
+              ["profile", "/driver/profile", "▰"],
+              ["settings", "/driver/settings", "⚙"],
+            ]
+          : [
+              ["dashboard", "/management/dashboard", "▦"],
+              ...(user && hasPermission(user, "BOOKING_READ")
+                ? [
+                    ["bookings", "/management/bookings", "▤"],
+                    ["contactMessages", "/management/contact-messages", "✉"],
+                  ]
+                : []),
+              ...(user && hasPermission(user, "DRIVER_READ")
+                ? [["drivers", "/management/drivers", "▰"]]
+                : []),
+              ...(user && hasPermission(user, "CUSTOMER_ACCOUNT_READ")
+                ? [
+                    [
+                      "registeredCustomers",
+                      "/management/registered-customers",
+                      "◉",
+                    ],
+                  ]
+                : []),
+              ...(user?.role === "OWNER"
+                ? [
+                    ["customers", "/management/customers", "▧"],
+                    ["fixedPrices", "/management/prices", "₾"],
+                    ["services", "/management/services", "▦"],
+                    ["finance", "/management/finance", "₾"],
+                    ["analytics", "/management/analytics", "▥"],
+                    ["employees", "/management/users", "▧"],
+                    [
+                      "vehicleCategories",
+                      "/management/vehicle-categories",
+                      "▦",
+                    ],
+                    ["legacy", "/management/workspace", "◈"],
+                  ]
+                : []),
+              ["settings", "/management/settings", "⚙"],
+            ];
   const role = user
     ? user.role === "OWNER"
       ? t("management")
       : user.role === "DISPATCHER"
         ? t("management")
-        : t("profile")
+        : user.role === "CUSTOMER"
+          ? t("customerAccount")
+          : t("profile")
     : r("დამკვეთი");
   return (
     <WorkspaceFrame
@@ -171,7 +195,10 @@ export function Shell({
                 ],
                 breadcrumbLabel: heroCopy(language)("breadcrumb"),
               }
-            : { variant: "compact" as const })}
+            : {
+                variant: "compact" as const,
+                ...(area === "management" ? { visual: towBanner } : {}),
+              })}
           title={title}
           description={description}
           actions={action}

@@ -58,6 +58,11 @@ export function FilterChips({
           </Link>
         );
       })}
+      {items.length > 1 && (
+        <Link className="mg-filter-clear" href={base}>
+          {t("clearFilters")}
+        </Link>
+      )}
     </div>
   ) : null;
 }

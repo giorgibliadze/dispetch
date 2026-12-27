@@ -39,14 +39,16 @@ export async function stageImage(image: NormalizedImage) {
     process.env.MEDIA_STORAGE_PROVIDER || "postgres"
   ).toLowerCase();
   ensure(["postgres", "s3"].includes(provider), 503, "STORAGE_UNAVAILABLE");
-  const objectKey = `gatdispech/${randomUUID()}.webp`;
+  // Only the two formats the processors emit: WebP rasters and sanitized SVG icons.
+  const svg = image.mimeType === "image/svg+xml";
+  const objectKey = `gatdispech/${randomUUID()}.${svg ? "svg" : "webp"}`;
   if (provider === "s3")
     await client().send(
       new PutObjectCommand({
         Bucket: process.env.S3_BUCKET,
         Key: objectKey,
         Body: image.data,
-        ContentType: "image/webp",
+        ContentType: svg ? "image/svg+xml" : "image/webp",
         CacheControl: "private, no-store",
       }),
     );

@@ -1,3 +1,5 @@
+import Image from "next/image";
+import Link from "next/link";
 import { ListPagination } from "../management/list-pagination";
 import { EditDialog } from "../management/edit-dialog";
 import { ExpandableRow } from "../management/expandable-row";
@@ -16,18 +18,102 @@ export async function Services({
 }) {
   const config = await serviceConfig(params),
     t = translator(language);
+  type Row = (typeof config.services)[number];
+  const serviceFields = (row: Row | null) => [
+    ...(
+      [
+        "nameKa",
+        "nameEn",
+        "nameRu",
+        "descriptionKa",
+        "descriptionEn",
+        "descriptionRu",
+      ] as const
+    ).map((name) => ({
+      name,
+      type: name.startsWith("description") ? "textarea" : "text",
+      max: name.startsWith("description") ? 1500 : 100,
+      value: row?.[name] ?? "",
+    })),
+    {
+      name: "imagePath",
+      value: row?.imagePath ?? serviceImages[0],
+      options: serviceImages.map((value, index) => ({
+        value,
+        label: t(
+          [
+            "imageCarrier",
+            "imageFlatbed",
+            "imageOperations",
+            "imageFuel",
+            "imageSos",
+            "imageTow",
+            "imageDriver",
+          ][index],
+        ),
+      })),
+    },
+    {
+      name: "sortOrder",
+      type: "number",
+      min: 0,
+      max: 9999,
+      value: row?.sortOrder ?? (config.total + 1) * 10,
+    },
+    {
+      name: "durationMinutes",
+      type: "number",
+      min: 5,
+      max: 1440,
+      value: row?.durationMinutes ?? 60,
+    },
+    {
+      name: "slotIntervalMinutes",
+      type: "number",
+      min: 5,
+      max: 240,
+      value: row?.slotIntervalMinutes ?? 30,
+    },
+    ...(
+      [
+        "isActive",
+        "requiresVehicle",
+        "requiresCategory",
+        "requiresContainer",
+        "locationPricing",
+      ] as const
+    ).map((name) => ({
+      name,
+      type: "checkbox",
+      optional: true,
+      value: row ? row[name] : name === "isActive",
+    })),
+  ];
   return (
     <>
       <Panel title={t("services")} headingHidden>
         <p>{t("servicesNotice")}</p>
       </Panel>
       <Panel title={t("services")} headingHidden>
+        <div className="mg-panel-head">
+          <RecordCount total={config.total} language={language} />
+          <EditDialog title={t("addService")} language={language} create>
+            <ApiForm
+              language={language}
+              endpoint="/api/management/services"
+              confirmation
+              hidden={{ confirmed: true }}
+              fields={serviceFields(null)}
+            />
+          </EditDialog>
+        </div>
         <QueryControls
           base="/management/services"
-          sorts={["name", "displayOrder"]}
+          sorts={["displayOrder", "name"]}
           selects={[
             {
               name: "isActive",
+              label: "status",
               options: [
                 { value: "true", label: t("active") },
                 { value: "false", label: t("inactive") },
@@ -37,13 +123,13 @@ export async function Services({
           params={params}
           language={language}
         />
-        <RecordCount total={config.total} language={language} />
         <div className="platform-table-wrap">
           <table>
             <thead>
               <tr>
                 <th>{t("services")}</th>
                 <th className={col("sm")}>{t("status")}</th>
+                <th className={col("md", "numeric")}>{t("sortOrder")}</th>
                 <th className={col("sm", "numeric")}>{t("durationMinutes")}</th>
                 <th>{t("actions")}</th>
                 <ExpandHeader label={t("details")} level="sm" />
@@ -62,7 +148,7 @@ export async function Services({
                 .map((row) => (
                   <ExpandableRow
                     key={row.id}
-                    colSpan={5}
+                    colSpan={6}
                     level="sm"
                     label={t("details")}
                     details={
@@ -74,26 +160,68 @@ export async function Services({
                             level: "sm",
                           },
                           {
+                            label: t("sortOrder"),
+                            value: row.sortOrder,
+                            level: "md",
+                          },
+                          {
                             label: t("durationMinutes"),
                             value: row.durationMinutes,
                             level: "sm",
+                          },
+                          {
+                            label: t("pricing"),
+                            value: (
+                              <Link
+                                href={`/management/prices?serviceId=${row.id}`}
+                              >
+                                {t(
+                                  row.locationPricing
+                                    ? "locationPricingOn"
+                                    : "fixedPrices",
+                                )}
+                              </Link>
+                            ),
                           },
                         ]}
                       />
                     }
                   >
                     <td>
-                      {language === "ka"
-                        ? row.nameKa
-                        : language === "ru"
-                          ? row.nameRu
-                          : row.nameEn}
+                      <div className="mg-person">
+                        <Image
+                          src={row.imagePath}
+                          width={44}
+                          height={30}
+                          alt=""
+                          className="mg-service-thumb"
+                        />
+                        <div>
+                          {language === "ka"
+                            ? row.nameKa
+                            : language === "ru"
+                              ? row.nameRu
+                              : row.nameEn}
+                          <small>
+                            <Link
+                              href={`/management/prices?serviceId=${row.id}`}
+                            >
+                              {t(
+                                row.locationPricing
+                                  ? "locationPricingOn"
+                                  : "fixedPrices",
+                              )}
+                            </Link>
+                          </small>
+                        </div>
+                      </div>
                     </td>
                     <td className={col("sm")}>
                       <span className="tag">
                         {t(row.isActive ? "active" : "inactive")}
                       </span>
                     </td>
+                    <td className={col("md", "numeric")}>{row.sortOrder}</td>
                     <td className={col("sm", "numeric")}>
                       {row.durationMinutes}
                     </td>
@@ -105,65 +233,7 @@ export async function Services({
                           method="PATCH"
                           confirmation
                           hidden={{ version: row.version, confirmed: true }}
-                          fields={[
-                            ...[
-                              "nameKa",
-                              "nameEn",
-                              "nameRu",
-                              "descriptionKa",
-                              "descriptionEn",
-                              "descriptionRu",
-                            ].map((name) => ({
-                              name,
-                              type: name.startsWith("description")
-                                ? "textarea"
-                                : "text",
-                              value: row[name as "nameKa"],
-                            })),
-                            {
-                              name: "imagePath",
-                              value: row.imagePath,
-                              options: serviceImages.map((value, index) => ({
-                                value,
-                                label: t(
-                                  [
-                                    "imageCarrier",
-                                    "imageFlatbed",
-                                    "imageOperations",
-                                    "imageFuel",
-                                    "imageSos",
-                                    "imageTow",
-                                    "imageDriver",
-                                  ][index],
-                                ),
-                              })),
-                            },
-                            ...[
-                              "isActive",
-                              "requiresVehicle",
-                              "requiresCategory",
-                              "requiresContainer",
-                            ].map((name) => ({
-                              name,
-                              type: "checkbox",
-                              optional: true,
-                              value: row[name as "isActive"],
-                            })),
-                            {
-                              name: "durationMinutes",
-                              type: "number",
-                              min: 5,
-                              max: 1440,
-                              value: row.durationMinutes,
-                            },
-                            {
-                              name: "slotIntervalMinutes",
-                              type: "number",
-                              min: 5,
-                              max: 240,
-                              value: row.slotIntervalMinutes,
-                            },
-                          ]}
+                          fields={serviceFields(row)}
                         />
                       </EditDialog>
                     </td>

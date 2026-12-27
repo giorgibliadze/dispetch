@@ -10,32 +10,62 @@ export async function AuthScreen({
   mode,
   token = "",
 }: {
-  area: "driver" | "management";
+  area: "driver" | "management" | "customer";
   mode: "login" | "register" | "recovery" | "reset";
   token?: string;
 }) {
   const language = await locale(),
     t = translator(language),
     Icon = mode === "login" ? LogIn : mode === "register" ? UserPlus : KeyRound;
+  const customer = area === "customer",
+    base = customer ? "/account" : `/${area}`,
+    h = heroCopy(language);
   const names =
-    mode === "register"
+    mode === "register" && customer
       ? [
-          ...profileFields.slice(0, 3),
+          "firstName",
+          "lastName",
+          "phone",
           "email",
           "password",
           "passwordConfirmation",
-          ...profileFields.slice(3),
         ]
-      : mode === "login"
-        ? ["email", "password"]
-        : mode === "recovery"
-          ? ["email"]
-          : ["password", "passwordConfirmation"];
+      : mode === "register"
+        ? [
+            ...profileFields.slice(0, 3),
+            "email",
+            "password",
+            "passwordConfirmation",
+            ...profileFields.slice(3),
+          ]
+        : mode === "login"
+          ? ["email", "password"]
+          : mode === "recovery"
+            ? ["email"]
+            : ["password", "passwordConfirmation"];
   return (
     <Shell
       language={language}
-      title={t(mode === "login" && area === "management" ? "management" : mode)}
-      description={heroCopy(language)(`${mode}Intro`)}
+      title={t(
+        mode === "login" && area === "management"
+          ? "management"
+          : customer && mode === "login"
+            ? "customerLogin"
+            : customer && mode === "register"
+              ? "customerRegister"
+              : mode,
+      )}
+      description={
+        customer
+          ? h(
+              `customer${mode[0].toUpperCase()}${mode.slice(1)}Intro` as
+                | "customerLoginIntro"
+                | "customerRegisterIntro"
+                | "customerRecoveryIntro"
+                | "customerResetIntro",
+            )
+          : h(`${mode}Intro`)
+      }
       banner={{
         ...(area === "management" ? { variant: "compact" as const } : {}),
         icon: <Icon size={22} strokeWidth={1.8} aria-hidden="true" />,
@@ -56,15 +86,21 @@ export async function AuthScreen({
               ? "forgot-password"
               : mode === "reset"
                 ? "reset-password"
-                : mode)
+                : mode === "register" && customer
+                  ? "customer-register"
+                  : mode)
           }
           language={language}
-          redirectTo={mode === "reset" ? `/${area}/login` : undefined}
+          redirectTo={mode === "reset" ? `${base}/login` : undefined}
           label={mode}
           fields={[
             ...fields(names),
             ...(mode === "register"
-              ? [{ name: "terms", type: "checkbox" }]
+              ? [
+                  customer
+                    ? { name: "privacyAccepted", type: "checkbox" }
+                    : { name: "terms", type: "checkbox" },
+                ]
               : []),
           ]}
           hidden={
@@ -73,13 +109,23 @@ export async function AuthScreen({
         />
         {mode === "login" && (
           <div className="platform-auth-links">
-            <Link href={`/${area}/forgot-password`}>{t("forgot")}</Link>
+            <Link href={`${base}/forgot-password`}>{t("forgot")}</Link>
             {area === "driver" && (
               <Link href="/driver/register">{t("register")}</Link>
             )}
+            {customer && (
+              <Link href="/account/register">{t("createCustomerAccount")}</Link>
+            )}
           </div>
         )}
-        {mode === "register" && <Link href="/terms">{t("termsTitle")}</Link>}
+        {mode === "register" && (
+          <div className="platform-auth-links">
+            <Link href="/terms">{t("termsTitle")}</Link>
+            {customer && (
+              <Link href="/account/login">{t("haveAccountLogin")}</Link>
+            )}
+          </div>
+        )}
       </section>
     </Shell>
   );

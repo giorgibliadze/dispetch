@@ -11,11 +11,13 @@ export function QueryControls({
   base,
   selects = [],
   sorts = ["newest", "oldest", "name"],
+  dates,
 }: {
   params: Params;
   language: Locale;
   base: string;
-  dates?: boolean;
+  /** A from/to date-range filter: the two query keys and an optional label key. */
+  dates?: { from: string; to: string; label?: string };
   selects?: {
     name: string;
     label?: string;
@@ -69,26 +71,50 @@ export function QueryControls({
             </ManagedSelect>
           </label>
         ))}
-        <label>
-          <span className="sr-only">{t("sort")}</span>
-          <ManagedSelect
-            name="sort"
-            aria-label={t("sort")}
-            defaultValue={
-              sorts.includes(params.sort ?? "") ? params.sort : sorts[0]
-            }
-            disabled={pending}
-            onChange={(e) => {
-              if (e.currentTarget.form) submit(e.currentTarget.form);
-            }}
-          >
-            {sorts.map((k) => (
-              <option key={k} value={k}>
-                {t(k)}
-              </option>
+        {dates && (
+          <fieldset className="mg-date-range">
+            <legend className="sr-only">{t(dates.label ?? "dateRange")}</legend>
+            {([dates.from, dates.to] as const).map((name, index) => (
+              <label key={name}>
+                <span>{t(index ? "dateTo" : "dateFrom")}</span>
+                <input
+                  type="date"
+                  name={name}
+                  defaultValue={params[name] ?? ""}
+                  max={index ? undefined : params[dates.to]}
+                  min={index ? params[dates.from] : undefined}
+                  disabled={pending}
+                  aria-label={`${t(dates.label ?? "dateRange")} · ${t(index ? "dateTo" : "dateFrom")}`}
+                  onChange={(e) => {
+                    if (e.currentTarget.form) submit(e.currentTarget.form);
+                  }}
+                />
+              </label>
             ))}
-          </ManagedSelect>
-        </label>
+          </fieldset>
+        )}
+        {sorts.length > 0 && (
+          <label>
+            <span className="sr-only">{t("sort")}</span>
+            <ManagedSelect
+              name="sort"
+              aria-label={t("sort")}
+              defaultValue={
+                sorts.includes(params.sort ?? "") ? params.sort : sorts[0]
+              }
+              disabled={pending}
+              onChange={(e) => {
+                if (e.currentTarget.form) submit(e.currentTarget.form);
+              }}
+            >
+              {sorts.map((k) => (
+                <option key={k} value={k}>
+                  {t(k)}
+                </option>
+              ))}
+            </ManagedSelect>
+          </label>
+        )}
       </form>
       <FilterChips
         params={params}

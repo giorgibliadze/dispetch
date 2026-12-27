@@ -14,6 +14,9 @@ export const categorySelect = {
   vehicleTypesRu: true,
   builtinImage: true,
   imageId: true,
+  iconImageId: true,
+  iconColor: true,
+  iconMonochrome: true,
   sortOrder: true,
 } satisfies Prisma.VehicleCategorySelect;
 export const publicDriverSelect = {

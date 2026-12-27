@@ -1,0 +1,132 @@
+.google-reviews {
+  display: grid;
+  gap: 20px;
+}
+.gr-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px 24px;
+}
+.gr-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gr-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+  color: var(--muted);
+}
+.gr-summary strong {
+  color: inherit;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.gr-stars {
+  display: inline-flex;
+  gap: 2px;
+}
+.gr-stars svg {
+  fill: #d6dde8;
+  stroke: none;
+}
+.gr-stars svg.is-on {
+  fill: #fbbc04;
+}
+.gr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.gr-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.gr-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+}
+.gr-card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gr-card header > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.gr-card header a,
+.gr-card header strong {
+  overflow: hidden;
+  color: inherit;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gr-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #0e1b2f;
+  color: #ff9c42;
+  font-weight: 700;
+}
+.gr-card p {
+  flex: 1;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.gr-card footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.gr-attribution {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: right;
+}
+@media (max-width: 680px) {
+  .gr-actions,
+  .gr-actions a {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}

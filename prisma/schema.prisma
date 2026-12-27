@@ -51,9 +51,9 @@ model DemoSession {
 }
 
 model DriverProfile {
-  personalIdCipher String?
-  personalIdLookup String? @unique @db.VarChar(64)
-  personalIdLast4 String? @db.VarChar(4)
+  personalIdCipher        String?
+  personalIdLookup        String?                    @unique @db.VarChar(64)
+  personalIdLast4         String?                    @db.VarChar(4)
   capabilities            DriverCapability[]
   workingSchedule         DriverWorkingSchedule[]
   unavailablePeriods      DriverUnavailablePeriod[]
@@ -125,6 +125,7 @@ enum UserRole {
   DRIVER
   DISPATCHER
   OWNER
+  CUSTOMER
 }
 
 enum DriverApprovalStatus {
@@ -160,6 +161,14 @@ enum OperationalPermission {
   DRIVER_READ
   DRIVER_WRITE
   DRIVER_REVIEW
+  CUSTOMER_ACCOUNT_READ
+  CUSTOMER_ACCOUNT_WRITE
+}
+
+/// Fuel delivery (and any location-priced service) distinguishes in-city and out-of-city work.
+enum LocationZone {
+  CITY
+  OUTSIDE_CITY
 }
 
 model User {
@@ -173,6 +182,10 @@ model User {
   permissions       OperationalPermission[]    @default([])
   isActive          Boolean                    @default(true)
   termsAcceptedAt   DateTime?
+  /// Set when a customer account is deleted: personal fields are anonymized, the row stays for booking integrity.
+  deletedAt         DateTime?
+  lastLoginAt       DateTime?
+  customerBookings  Booking[]                  @relation("CustomerAccountBookings")
   dispatcherProfile DispatcherProfile?
   privateDocuments  PrivateDocument[]
   driverProfile     DriverProfile?
@@ -187,6 +200,7 @@ model User {
   updatedAt         DateTime                   @updatedAt
 
   @@index([role, isActive])
+  @@index([role, createdAt])
 }
 
 model Session {
@@ -215,6 +229,12 @@ model PasswordReset {
 
 model Booking {
   serviceDetails        Json                       @default("{}")
+  /// The registered customer account that submitted the booking; never inferred from contact details.
+  customerUserId        String?
+  customerUser          User?                      @relation("CustomerAccountBookings", fields: [customerUserId], references: [id], onDelete: Restrict)
+  serviceLocationId     String?
+  serviceLocation       ServiceLocation?           @relation(fields: [serviceLocationId], references: [id], onDelete: Restrict)
+  locationZone          LocationZone?
   customerId            String?
   customer              Customer?                  @relation(fields: [customerId], references: [id], onDelete: Restrict)
   serviceId             String?
@@ -292,6 +312,7 @@ model Booking {
   @@index([assignedDriverId, status])
   @@index([customerName])
   @@index([archivedAt, createdAt])
+  @@index([customerUserId, createdAt])
 }
 
 model BookingStatusHistory {
@@ -427,7 +448,13 @@ model VehicleCategory {
   vehicleTypesRu String                  @db.VarChar(300)
   builtinImage   String                  @default("") @db.VarChar(100)
   imageId        String?
-  image          StoredImage?            @relation(fields: [imageId], references: [id], onDelete: Restrict)
+  image          StoredImage?            @relation("CategoryImage", fields: [imageId], references: [id], onDelete: Restrict)
+  /// Optional uploaded SVG/PNG/WebP icon; the photo above stays the card image.
+  iconImageId    String?                 @unique
+  iconImage      StoredImage?            @relation("CategoryIcon", fields: [iconImageId], references: [id], onDelete: Restrict)
+  /// Brand palette key; applied only when the icon is monochrome.
+  iconColor      String                  @default("") @db.VarChar(20)
+  iconMonochrome Boolean                 @default(false)
   sortOrder      Int                     @default(0)
   isActive       Boolean                 @default(true)
   version        Int                     @default(0)
@@ -466,7 +493,8 @@ model StoredImage {
   createdAt     DateTime          @default(now())
   driverPhotos  DriverPhoto[]
   bookingPhotos BookingPhoto[]
-  categories    VehicleCategory[]
+  categories    VehicleCategory[] @relation("CategoryImage")
+  categoryIcon  VehicleCategory?  @relation("CategoryIcon")
 }
 
 model DriverPhoto {
@@ -647,7 +675,11 @@ model PrivateDocument {
 
 model Service {
   id                  String             @id @default(cuid())
-  code                ServiceKind        @unique
+  /// Built-in services keep their kind; services created in management have none and use the generic flow.
+  code                ServiceKind?       @unique
+  sortOrder           Int                @default(0)
+  /// Prices depend on a service location and zone (city / outside city).
+  locationPricing     Boolean            @default(false)
   nameKa              String             @db.VarChar(100)
   nameEn              String             @db.VarChar(100)
   nameRu              String             @db.VarChar(100)
@@ -733,8 +765,8 @@ model DriverUnavailablePeriod {
 }
 
 model ServicePrice {
-  isTemporary Boolean @default(false)
-  confirmedAt DateTime?
+  isTemporary       Boolean          @default(false)
+  confirmedAt       DateTime?
   id                String           @id @default(cuid())
   serviceId         String
   service           Service          @relation(fields: [serviceId], references: [id], onDelete: Restrict)
@@ -743,6 +775,9 @@ model ServicePrice {
   transporterTypeId String?
   transporterType   TransporterType? @relation(fields: [transporterTypeId], references: [id], onDelete: Restrict)
   routeKey          String           @default("") @db.VarChar(160)
+  locationId        String?
+  location          ServiceLocation? @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  zone              LocationZone?
   amount            Decimal          @db.Decimal(14, 2)
   currency          String           @default("GEL") @db.VarChar(3)
   isActive          Boolean          @default(true)
@@ -752,6 +787,26 @@ model ServicePrice {
   updatedAt         DateTime         @updatedAt
 
   @@index([serviceId, categoryId, transporterTypeId, isActive])
+  @@index([locationId, zone, isActive])
+}
+
+/// A city or service area customers can choose for location-priced services.
+/// mapCityId ties it to a city on the homepage coverage map; active means coverage is confirmed.
+model ServiceLocation {
+  id        String         @id @default(cuid())
+  nameKa    String         @db.VarChar(80)
+  nameEn    String         @db.VarChar(80)
+  nameRu    String         @db.VarChar(80)
+  mapCityId String?        @unique @db.VarChar(40)
+  isActive  Boolean        @default(false)
+  sortOrder Int            @default(0)
+  version   Int            @default(0)
+  prices    ServicePrice[]
+  bookings  Booking[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([isActive, sortOrder])
 }
 
 model BookingFinance {

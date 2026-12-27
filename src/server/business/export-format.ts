@@ -22,3 +22,15 @@ export function csv(rows: unknown[][]) {
     "\r\n"
   );
 }
+/**
+ * Typed spreadsheet value: numbers and dates stay real Excel numbers/dates; text keeps the
+ * formula-injection guard of spreadsheetText.
+ */
+export function spreadsheetCell(value: unknown) {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date)
+    return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "boolean") return value;
+  return spreadsheetText(value);
+}

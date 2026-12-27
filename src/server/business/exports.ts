@@ -1,5 +1,5 @@
 import { exportAllRecords } from "./full-export";
-import { exportAllBookings } from "./booking-export";
+import { exportAllBookings, exportFilteredBookings } from "./booking-export";
 import { Prisma } from "@prisma/client";
 import { reportConditions } from "../management/reports";
 import { commission } from "./commission";
@@ -20,6 +20,14 @@ export async function exportData(input: unknown, sensitive = false) {
       .parse(input),
     filters = input as Record<string, string>;
   ensure(!sensitive || data.dataset === "customers", 400, "VALIDATION_FAILED");
+  if (data.dataset === "bookings" && filters.scope === "filtered") {
+    ensure(data.format === "xlsx", 400, "VALIDATION_FAILED");
+    const { scope, dataset, format, ...listFilters } = filters;
+    void scope;
+    void dataset;
+    void format;
+    return exportFilteredBookings(actor.id, listFilters);
+  }
   if (data.dataset === "bookings")
     return exportAllBookings(actor.id, data.format);
   let rows: unknown[][] = [];

@@ -39,6 +39,26 @@ export function BookingSearch({
         label={t("bookingSearch")}
         fieldClass="booking-search-field"
       />
+      <fieldset className="mg-date-range booking-date-range">
+        <legend className="sr-only">{t("createdAt")}</legend>
+        {(["createdFrom", "createdTo"] as const).map((name, index) => (
+          <label key={name}>
+            <span>{t(index ? "dateTo" : "dateFrom")}</span>
+            <input
+              type="date"
+              name={name}
+              defaultValue={params[name] ?? ""}
+              min={index ? params.createdFrom : undefined}
+              max={index ? undefined : params.createdTo}
+              disabled={pending}
+              aria-label={`${t("createdAt")} · ${t(index ? "dateTo" : "dateFrom")}`}
+              onChange={(e) => {
+                if (e.currentTarget.form) submit(e.currentTarget.form);
+              }}
+            />
+          </label>
+        ))}
+      </fieldset>
       <label className="booking-sort">
         <span className="sr-only">{t("sort")}</span>
         <ManagedSelect

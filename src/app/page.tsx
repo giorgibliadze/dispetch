@@ -15,8 +15,13 @@ import Image from "next/image";
 import { HeroSlider } from "@/components/hero/hero-slider";
 import { GeorgiaMap } from "@/components/hero/georgia-map";
 import { heroCopy } from "@/lib/hero-copy";
-import kazbegiRoad from "../../public/images/hero/kazbegi-road.webp";
-import professionalTransfer from "../../public/images/hero/professional-transfer.webp";
+import { Suspense } from "react";
+import { GoogleReviewsSection } from "@/components/public/google-reviews";
+import { heroServices } from "@/server/business/locations";
+import { servedMapCities } from "@/components/hero/georgia-map-data";
+import { bookingAccount } from "@/server/account/booking-account";
+import towFlatbed from "../../public/images/hero/tow-flatbed.webp";
+import roadsideHelp from "../../public/images/hero/roadside-help.webp";
 
 /** Slider photographs span the main content column. */
 const slideSizes =
@@ -25,7 +30,12 @@ export default async function Home() {
   const language = await locale(),
     t = translator(language),
     r = referenceCopy(language),
-    h = heroCopy(language);
+    h = heroCopy(language),
+    [coverage, account] = await Promise.all([heroServices(), bookingAccount()]),
+    bookHref = (serviceId: string | null) =>
+      serviceId
+        ? `/booking?serviceId=${encodeURIComponent(serviceId)}`
+        : "/booking";
   return (
     <Shell
       language={language}
@@ -42,47 +52,65 @@ export default async function Home() {
             pause: h("pause"),
             play: h("play"),
           }}
+          action={{ label: h("bookService"), href: "#booking" }}
           slides={[
             {
-              id: "nationwide",
+              id: "coverage",
               kind: "map",
-              title: h("nationwideTitle"),
-              description: h("nationwideBody"),
-              cta: { label: h("nationwideCta"), href: "/booking" },
-              visual: <GeorgiaMap language={language} title={h("mapTitle")} />,
+              title: h("coverageTitle"),
+              description: h("coverageBody"),
+              cta: { label: h("coverageCta"), href: "/about#our-services" },
+              visual: (
+                <>
+                  <GeorgiaMap
+                    language={language}
+                    title={h("coverageServed")}
+                    covered={servedMapCities}
+                  />
+                  <ul className="gm-legend" aria-hidden="true">
+                    <li>
+                      <i />
+                      {h("coverageServed")}
+                    </li>
+                    <li className="is-other">
+                      <i />
+                      {h("coverageOther")}
+                    </li>
+                  </ul>
+                </>
+              ),
             },
             {
-              id: "comfort",
+              id: "towing",
               kind: "photo",
-              title: h("comfortTitle"),
-              description: h("comfortBody"),
-              cta: { label: h("comfortCta"), href: "/about#our-services" },
+              title: h("towTitle"),
+              description: h("towBody"),
+              cta: { label: h("towCta"), href: bookHref(coverage.tow) },
               visual: (
                 <Image
-                  src={kazbegiRoad}
-                  alt={h("comfortAlt")}
+                  src={towFlatbed}
+                  alt={h("towAlt")}
                   fill
                   placeholder="blur"
                   sizes={slideSizes}
-                  style={{ objectPosition: "60% 70%" }}
+                  style={{ objectPosition: "62% 45%" }}
                 />
               ),
             },
             {
-              id: "transfer",
+              id: "assistance",
               kind: "photo",
-              align: "end",
-              title: h("transferTitle"),
-              description: h("transferBody"),
-              cta: { label: h("transferCta"), href: "/booking" },
+              title: h("assistTitle"),
+              description: h("assistBody"),
+              cta: { label: h("assistCta"), href: bookHref(coverage.assist) },
               visual: (
                 <Image
-                  src={professionalTransfer}
-                  alt={h("transferAlt")}
+                  src={roadsideHelp}
+                  alt={h("assistAlt")}
                   fill
                   placeholder="blur"
                   sizes={slideSizes}
-                  style={{ objectPosition: "30% 55%" }}
+                  style={{ objectPosition: "70% 40%" }}
                 />
               ),
             },
@@ -91,19 +119,19 @@ export default async function Home() {
             <>
               {h("photoCredit")}:{" "}
               <a
-                href="https://unsplash.com/photos/a-car-driving-on-a-road-in-the-mountains-kl_eo34ypec"
+                href="https://www.pexels.com/photo/a-car-on-a-tow-truck-17429097/"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Alexander Popovkin / Unsplash
+                Jonathan Reynaga / Pexels
               </a>
               {" · "}
               <a
-                href="https://www.pexels.com/photo/professional-chauffeur-loading-luggage-into-sedan-36377043/"
+                href="https://www.pexels.com/photo/positive-woman-using-smartphone-near-broken-automobile-in-countryside-during-car-travel-4173086/"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Lee Salem / Pexels
+                Gustavo Fring / Pexels
               </a>
             </>
           }
@@ -155,6 +183,7 @@ export default async function Home() {
               </button>
               <PublicBooking
                 language={language}
+                account={account}
                 fields={fields(bookingFields)}
               />
             </div>
@@ -223,6 +252,9 @@ export default async function Home() {
         </aside>
       </section>
       <PublicServices language={language} />
+      <Suspense fallback={null}>
+        <GoogleReviewsSection language={language} />
+      </Suspense>
     </Shell>
   );
 }

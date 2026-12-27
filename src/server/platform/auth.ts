@@ -49,6 +49,52 @@ export async function register(input: unknown) {
   await createSession(user.id);
   return { ok: true, redirect: "/driver/dashboard" };
 }
+/** Where each sign-in area lives; customers use the /account pages. */
+const areaHome = {
+  driver: { base: "/driver", home: "/driver/dashboard" },
+  management: { base: "/management", home: "/management/dashboard" },
+  customer: { base: "/account", home: "/account/orders" },
+} as const;
+function areaAllows(area: keyof typeof areaHome, role: string) {
+  return area === "driver"
+    ? role === "DRIVER"
+    : area === "customer"
+      ? role === "CUSTOMER"
+      : ["OWNER", "DISPATCHER"].includes(role);
+}
+export async function registerCustomer(input: unknown) {
+  const data = schemas.customerRegistration.parse(input);
+  const hash = await hashPassword(data.password);
+  const user = await db.$transaction(async (tx) => {
+    const user = await tx.user.create({
+      data: {
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email,
+        phone: data.phone,
+        passwordHash: hash,
+        // Fixed here: registration input can never choose a role or permissions.
+        role: "CUSTOMER",
+        permissions: [],
+        termsAcceptedAt: new Date(),
+        lastLoginAt: new Date(),
+      },
+      select: { id: true },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: "CUSTOMER_REGISTERED",
+        resourceType: "User",
+        resourceId: user.id,
+      },
+    });
+    return user;
+  });
+  await logout();
+  await createSession(user.id);
+  return { ok: true, redirect: areaHome.customer.home };
+}
 export async function authenticate(input: unknown) {
   const data = schemas.login.parse(input);
   const user = await db.user.findUnique({
@@ -60,20 +106,15 @@ export async function authenticate(input: unknown) {
     user?.passwordHash || (await dummyPasswordHash()),
   );
   ensure(user && correct && user.isActive, 401, "INVALID_CREDENTIALS");
-  ensure(
-    data.area === "driver"
-      ? user.role === "DRIVER"
-      : ["OWNER", "DISPATCHER"].includes(user.role),
-    403,
-    "FORBIDDEN",
-  );
+  ensure(areaAllows(data.area, user.role), 403, "FORBIDDEN");
   await logout();
   await createSession(user.id);
-  return {
-    ok: true,
-    redirect:
-      data.area === "driver" ? "/driver/dashboard" : "/management/dashboard",
-  };
+  if (user.role === "CUSTOMER")
+    await db.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    });
+  return { ok: true, redirect: areaHome[data.area].home };
 }
 export async function requestRecovery(input: unknown) {
   const t = translator(await locale());
@@ -82,15 +123,10 @@ export async function requestRecovery(input: unknown) {
     where: { email: data.email },
     select: { id: true, isActive: true, role: true },
   });
-  if (
-    user?.isActive &&
-    (data.area === "driver"
-      ? user.role === "DRIVER"
-      : ["OWNER", "DISPATCHER"].includes(user.role))
-  ) {
+  if (user?.isActive && areaAllows(data.area, user.role)) {
     const token = randomBytes(32).toString("base64url");
     const url = new URL(
-      `/${data.area}/reset-password`,
+      `${areaHome[data.area].base}/reset-password`,
       process.env.APP_URL || "http://localhost:3100",
     );
     url.searchParams.set("token", token);

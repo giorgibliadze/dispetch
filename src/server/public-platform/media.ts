@@ -10,6 +10,7 @@ import {
 import { ensure } from "@/server/platform/errors";
 import { boundedForm, files } from "./multipart";
 import { normalizeImage, MAX_IMAGE_BYTES } from "./image-processing";
+import { normalizeIcon, MAX_ICON_BYTES } from "./icon-processing";
 import { stageImage, discardStaged, imageBytes } from "./storage";
 import { publicDriverWhere } from "./projections";
 export async function uploadDriverPhoto(req: NextRequest, driverId?: string) {
@@ -161,6 +162,74 @@ export async function uploadCategoryImage(id: string, req: NextRequest) {
     throw error;
   }
 }
+export async function uploadCategoryIcon(id: string, req: NextRequest) {
+  const actor = await requireOwner();
+  ensure(await db.vehicleCategory.count({ where: { id } }), 404, "NOT_FOUND");
+  const form = await boundedForm(req, MAX_ICON_BYTES + 32768);
+  ensure(
+    [...form.keys()].every((key) => key === "icon"),
+    400,
+    "INVALID_UPLOAD",
+  );
+  const upload = files(form, "icon", 1);
+  ensure(upload.length === 1, 400, "INVALID_UPLOAD");
+  const { monochrome, ...icon } = await normalizeIcon(upload[0]);
+  const staged = await stageImage(icon);
+  try {
+    return await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "VehicleCategory" WHERE id=${id} FOR UPDATE`;
+      const image = await tx.storedImage.create({
+        data: staged,
+        select: { id: true },
+      });
+      // Replacing detaches the previous icon; the stored file stays referenced by audit history only.
+      await tx.vehicleCategory.update({
+        where: { id },
+        data: {
+          iconImageId: image.id,
+          iconMonochrome: monochrome,
+          version: { increment: 1 },
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.id,
+          action: "CATEGORY_ICON_UPDATED",
+          resourceType: "VehicleCategory",
+          resourceId: id,
+          metadata: { mimeType: icon.mimeType, monochrome },
+        },
+      });
+      return { ok: true, monochrome };
+    });
+  } catch (error) {
+    await discardStaged([staged]);
+    throw error;
+  }
+}
+export async function removeCategoryIcon(id: string) {
+  const actor = await requireOwner();
+  return db.$transaction(async (tx) => {
+    const changed = await tx.vehicleCategory.updateMany({
+      where: { id, iconImageId: { not: null } },
+      data: {
+        iconImageId: null,
+        iconMonochrome: false,
+        version: { increment: 1 },
+      },
+    });
+    ensure(changed.count, 404, "NOT_FOUND");
+    await tx.auditLog.create({
+      data: {
+        actorId: actor.id,
+        action: "CATEGORY_ICON_REMOVED",
+        resourceType: "VehicleCategory",
+        resourceId: id,
+      },
+    });
+    return { ok: true };
+  });
+}
 export async function serveImage(id: string) {
   const image = await db.storedImage.findUnique({
     where: { id },
@@ -172,11 +241,16 @@ export async function serveImage(id: string) {
       where: { imageId: id, hiddenAt: null, driver: publicDriverWhere() },
     }),
     publicCategory = await db.vehicleCategory.count({
-      where: { imageId: id, isActive: true },
+      where: { OR: [{ imageId: id }, { iconImageId: id }], isActive: true },
     });
   let allowed = publicPhoto > 0 || publicCategory > 0;
   if (!allowed && actor) {
     if (actor.role === "OWNER") allowed = true;
+    else if (
+      ["DISPATCHER", "DRIVER"].includes(actor.role) &&
+      (await db.vehicleCategory.count({ where: { iconImageId: id } }))
+    )
+      allowed = true;
     else if (actor.role === "DISPATCHER") {
       allowed =
         (hasPermission(actor, "DRIVER_READ") &&
@@ -201,14 +275,18 @@ export async function serveImage(id: string) {
     select: { data: true },
   });
   const data = await imageBytes({ ...image, data: stored.data });
+  // Only the two formats ever stored; SVG is served under a sandboxing CSP and nosniff.
+  const type =
+    image.mimeType === "image/svg+xml" ? "image/svg+xml" : "image/webp";
   return new Response(data, {
     headers: {
-      "Content-Type": "image/webp",
+      "Content-Type": type,
       "Content-Length": String(data.byteLength),
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
-      "Content-Disposition": 'inline; filename="image.webp"',
-      "Content-Security-Policy": "default-src 'none'; sandbox",
+      "Content-Disposition": `inline; filename="image.${type === "image/svg+xml" ? "svg" : "webp"}"`,
+      "Content-Security-Policy":
+        "default-src 'none'; style-src 'unsafe-inline'; sandbox",
     },
   });
 }

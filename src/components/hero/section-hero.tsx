@@ -10,6 +10,7 @@ import {
   Settings,
   Tags,
   Truck,
+  UserCheck,
   UserRound,
   UsersRound,
   Wallet,
@@ -35,11 +36,13 @@ const management: Record<string, Entry> = {
   "vehicle-categories": [CarFront, "vehicleCategoriesIntro"],
   settings: [Settings, "settingsIntro"],
   audit: [History, "auditIntro"],
+  "registered-customers": [UserCheck, "registeredCustomersIntro"],
 };
 const records: Record<string, Entry> = {
   bookings: [ClipboardList, "bookingRecordIntro"],
   drivers: [Truck, "driverRecordIntro"],
   customers: [UserRound, "customerRecordIntro"],
+  "registered-customers": [UserCheck, "registeredCustomerRecordIntro"],
 };
 const driver: Record<string, Entry> = {
   dashboard: [LayoutDashboard, "driverDashboardIntro"],

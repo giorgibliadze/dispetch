@@ -7,6 +7,7 @@ export const vehicleBodies = [
   "PICKUP",
   "MINIBUS",
 ] as const;
+export const locationZones = ["CITY", "OUTSIDE_CITY"] as const;
 export const businessBooking = z
   .object({
     serviceDetails: z
@@ -49,6 +50,8 @@ export const businessBooking = z
     customerNote: z.string().trim().max(2000).default(""),
     internalNotes: z.string().trim().max(4000).default(""),
     routeKey: z.string().trim().max(160).default(""),
+    serviceLocationId: z.string().max(100).default(""),
+    locationZone: z.enum(locationZones).nullable().default(null),
     expectedPriceRuleId: z.string().max(100).nullable(),
     expectedPrice: z.string().max(40).nullable(),
   })
@@ -63,4 +66,6 @@ export const quoteInput = z.object({
   vehicleCategoryId: z.string().max(100).default(""),
   transporterTypeId: z.string().max(100).default(""),
   routeKey: z.string().trim().max(160).default(""),
+  locationId: z.string().max(100).default(""),
+  zone: z.union([z.enum(locationZones), z.literal("")]).default(""),
 });

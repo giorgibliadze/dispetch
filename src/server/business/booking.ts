@@ -24,15 +24,23 @@ import { assertAvailable } from "./scheduling";
 import { localInstant } from "./time";
 export async function priceRule(tx: Prisma.TransactionClient, input: unknown) {
   const data = quoteInput.parse(input);
+  // Location-priced services only use a rule configured for the chosen location
+  // (and zone); without one the request shows "price to be confirmed", never a fallback.
   const rules = await tx.servicePrice.findMany({
     where: {
       serviceId: data.serviceId,
       isActive: true,
-      OR: [
-        { categoryId: null },
-        { categoryId: data.vehicleCategoryId || null },
-      ],
+      locationId: data.locationId || null,
+      ...(data.locationId
+        ? { OR: [{ zone: null }, { zone: data.zone || undefined }] }
+        : { zone: null }),
       AND: [
+        {
+          OR: [
+            { categoryId: null },
+            { categoryId: data.vehicleCategoryId || null },
+          ],
+        },
         {
           OR: [
             { transporterTypeId: null },
@@ -49,12 +57,14 @@ export async function priceRule(tx: Prisma.TransactionClient, input: unknown) {
       categoryId: true,
       transporterTypeId: true,
       routeKey: true,
+      zone: true,
     },
   });
   const score = (r: (typeof rules)[number]) =>
-    Number(!!r.categoryId) * 4 +
-    Number(!!r.transporterTypeId) * 2 +
-    Number(!!r.routeKey);
+    Number(!!r.categoryId) * 8 +
+    Number(!!r.transporterTypeId) * 4 +
+    Number(!!r.routeKey) * 2 +
+    Number(!!r.zone);
   rules.sort((a, b) => score(b) - score(a));
   ensure(
     rules.length < 2 || score(rules[0]) !== score(rules[1]),
@@ -63,13 +73,43 @@ export async function priceRule(tx: Prisma.TransactionClient, input: unknown) {
   );
   return rules[0] ?? null;
 }
+/** Location-priced services need an active location and a zone; other services take neither. */
+async function assertLocation(
+  tx: Prisma.TransactionClient,
+  service: { locationPricing: boolean },
+  locationId: string,
+  zone: string | null,
+) {
+  if (!service.locationPricing) {
+    ensure(!locationId && !zone, 400, "VALIDATION_FAILED");
+    return;
+  }
+  if (!locationId) {
+    // Until any location is confirmed the service stays bookable at a price to be confirmed.
+    ensure(
+      !zone && !(await tx.serviceLocation.count({ where: { isActive: true } })),
+      400,
+      "LOCATION_REQUIRED",
+    );
+    return;
+  }
+  ensure(zone, 400, "ZONE_REQUIRED");
+  ensure(
+    await tx.serviceLocation.count({
+      where: { id: locationId, isActive: true },
+    }),
+    400,
+    "INVALID_LOCATION",
+  );
+}
 export async function quote(input: unknown) {
   const data = quoteInput.parse(input);
-  ensure(
-    await db.service.count({ where: { id: data.serviceId, isActive: true } }),
-    404,
-    "NOT_FOUND",
-  );
+  const service = await db.service.findFirst({
+    where: { id: data.serviceId, isActive: true },
+    select: { locationPricing: true },
+  });
+  ensure(service, 404, "NOT_FOUND");
+  await assertLocation(db, service, data.locationId, data.zone || null);
   const price = await priceRule(db, {
     ...data,
     routeKey: routeKey(data.pickup, data.destination),
@@ -158,8 +198,14 @@ export async function submitBusinessBooking(req: NextRequest) {
             400,
             "CONTAINER_REQUIRED",
           );
+          await assertLocation(
+            tx,
+            service,
+            data.serviceLocationId,
+            data.locationZone,
+          );
           ensure(
-            !["TRANSPORT", "TOW", "DRIVER"].includes(service.code) ||
+            !["TRANSPORT", "TOW", "DRIVER"].includes(service.code ?? "") ||
               data.destination.length >= 2,
             400,
             "DESTINATION_REQUIRED",
@@ -288,6 +334,8 @@ export async function submitBusinessBooking(req: NextRequest) {
           const rule = await priceRule(tx, {
             ...data,
             routeKey: routeKey(data.pickup, data.destination),
+            locationId: data.serviceLocationId,
+            zone: data.locationZone ?? "",
           });
           ensure(
             (rule?.id ?? null) === data.expectedPriceRuleId &&
@@ -298,7 +346,12 @@ export async function submitBusinessBooking(req: NextRequest) {
           const booking = await tx.booking.create({
             data: {
               ...identityKey,
-              createdById: actor?.id,
+              // A signed-in customer owns the booking; staff remain its creator.
+              createdById:
+                actor && actor.role !== "CUSTOMER" ? actor.id : undefined,
+              customerUserId: actor?.role === "CUSTOMER" ? actor.id : null,
+              serviceLocationId: data.serviceLocationId || null,
+              locationZone: data.locationZone,
               internalNotes: data.internalNotes,
               serviceDetails: details,
               reference: reference(),
