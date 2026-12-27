@@ -21,6 +21,15 @@ export function gel(value: string | number | null, locale: Locale) {
 export function percent(value: string | number | null) {
   return value === null ? "N/A" : `${value}%`;
 }
+/** Share of `part` in `whole` as a percentage rounded to one decimal; null when `whole` is zero. */
+export function shareOf(
+  part: string | number | { toString(): string } | null | undefined,
+  whole: string | number | { toString(): string } | null | undefined,
+) {
+  const w = Number(whole ?? 0);
+  if (!w) return null;
+  return Math.round((Number(part ?? 0) / w) * 1000) / 10;
+}
 export function periodLabel(value: string, locale: Locale) {
   const d = new Date(value + "T00:00:00Z");
   const months = {

@@ -352,11 +352,9 @@
   margin: 18px 0;
 }
 .management-ui .analytics-split > span:first-child {
-  width: 15%;
   background: #2563eb;
 }
 .management-ui .analytics-split > span:last-child {
-  width: 85%;
   background: #16a34a;
 }
 .management-ui .analytics-split-labels {

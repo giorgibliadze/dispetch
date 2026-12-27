@@ -88,15 +88,11 @@ const copy = {
     "Стоимость текущих заказов",
   ],
   companyShare: [
-    "Company commission · 15%",
-    "კომპანიის საკომისიო · 15%",
-    "Комиссия компании · 15%",
+    "Company commission",
+    "კომპანიის საკომისიო",
+    "Комиссия компании",
   ],
-  driverShare: [
-    "Driver share · 85%",
-    "მძღოლის წილი · 85%",
-    "Доля водителя · 85%",
-  ],
+  driverShare: ["Driver share", "მძღოლის წილი", "Доля водителя"],
   driverPerformance: [
     "Driver performance",
     "მძღოლების შედეგები",

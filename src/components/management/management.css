@@ -726,3 +726,29 @@
     padding-inline: 9px;
   }
 }
+
+/* Toolbar search keeps a usable width: the generic `> label { min-width: 0 }` rule outranked its own
+   minimum, so neighbouring selects squeezed it. With a real minimum the selects wrap instead. */
+.management-ui .mg-compact-toolbar > .mg-toolbar-search {
+  flex: 1 1 220px;
+  min-width: min(220px, 100%);
+}
+/* On phones the search field takes its own row. */
+@media (max-width: 680px) {
+  .management-ui .mg-table-toolbar > .mg-compact-toolbar {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .management-ui .mg-table-toolbar .mg-compact-toolbar > .mg-toolbar-search {
+    flex: 1 0 100%;
+    min-width: 100%;
+    max-width: 100%;
+  }
+  .management-ui
+    .mg-table-toolbar
+    .mg-compact-toolbar
+    > label:not(.mg-toolbar-search) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}

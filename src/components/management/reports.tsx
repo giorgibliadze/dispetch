@@ -23,6 +23,7 @@ import { BookingActions } from "../business/booking-actions";
 import { ExpandableRow } from "./expandable-row";
 import { RowDetails, ExpandHeader, col } from "./row-details";
 import { Exports } from "../business/exports";
+import { shareOf } from "@/lib/analytics-format";
 const name = (
   r: { nameKa: string; nameEn: string; nameRu: string },
   l: Locale,
@@ -453,7 +454,13 @@ export async function ManagementReport({
       to: period.to,
     }),
     t = translator(language),
+    shareText = (...args: Parameters<typeof shareOf>) => {
+      const v = shareOf(...args);
+      return v === null ? "—" : `${v}%`;
+    },
     f = d.financial,
+    companyPct = f ? shareOf(f.totals.commission, f.totals.gross) : null,
+    driverPct = f ? shareOf(f.totals.payout, f.totals.gross) : null,
     total = d.statuses.reduce((s, r) => s + r.count, 0),
     value = d.statuses.reduce((s, r) => s.add(r.value), new Prisma.Decimal(0)),
     recognized = d.statuses.reduce(
@@ -703,18 +710,27 @@ export async function ManagementReport({
             <div className="mg-gross">{money(f.totals.gross, language)}</div>
             <div
               className="mg-progress mg-split platform-charts"
-              aria-label={`${t("companyShare")} / ${t("driverShare")}`}
+              role="img"
+              aria-label={`${t("companyShare")} · ${shareText(f.totals.commission, f.totals.gross)}, ${t("driverShare")} · ${shareText(f.totals.payout, f.totals.gross)}`}
             >
-              <span className="company" style={{ width: "15%" }} />
-              <span className="driver" style={{ width: "85%" }} />
+              <span
+                className="company"
+                style={{ width: `${companyPct ?? 0}%` }}
+              />
+              <span
+                className="driver"
+                style={{ width: `${driverPct ?? 0}%` }}
+              />
             </div>
             <div className="mg-split-labels">
               <div>
-                {t("companyShare")}
+                {t("companyShare")} ·{" "}
+                {shareText(f.totals.commission, f.totals.gross)}
                 <strong>{money(f.totals.commission, language)}</strong>
               </div>
               <div>
-                {t("driverShare")}
+                {t("driverShare")} ·{" "}
+                {shareText(f.totals.payout, f.totals.gross)}
                 <strong>{money(f.totals.payout, language)}</strong>
               </div>
             </div>
@@ -807,7 +823,10 @@ export async function ManagementReport({
                                 ),
                                 level: "sm",
                               },
-                              { label: t("commissionRate"), value: "15%" },
+                              {
+                                label: t("commissionRate"),
+                                value: shareText(r.commission, r.gross),
+                              },
                               {
                                 label: t("earnedCommission"),
                                 value: money(r.commission, language),
@@ -868,7 +887,13 @@ export async function ManagementReport({
                       details={
                         <RowDetails
                           items={[
-                            { label: t("commissionRate"), value: "15%" },
+                            {
+                              label: t("commissionRate"),
+                              value: shareText(
+                                f.totals.commission,
+                                f.totals.gross,
+                              ),
+                            },
                             {
                               label: t("earnedCommission"),
                               value: money(f.totals.commission, language),

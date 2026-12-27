@@ -15,7 +15,7 @@ import Image from "next/image";
 import { UserRound } from "lucide-react";
 import { analyticsData, type Dimension } from "@/server/analytics/data";
 import { translator, type Locale } from "@/lib/platform-i18n";
-import { gel, percent, statusKeys } from "@/lib/analytics-format";
+import { gel, percent, shareOf, statusKeys } from "@/lib/analytics-format";
 import { ListPagination } from "../management/list-pagination";
 import { FilterChips } from "../management/filter-chips";
 import { ManagedSelect } from "../ui/managed-select";
@@ -347,7 +347,9 @@ export async function AnalyticsDashboard({
       .toFixed(2),
     statusRecognized = d.statuses
       .reduce((n, r) => n.add(r.recognized), new Prisma.Decimal(0))
-      .toFixed(2);
+      .toFixed(2),
+    commissionPct = shareOf(d.current.commission, d.current.gross),
+    sharePct = shareOf(d.current.share, d.current.gross);
   const financeTable = (rows: typeof d.daily, key: string) => (
     <>
       <StatisticsTable
@@ -609,23 +611,23 @@ export async function AnalyticsDashboard({
           <div
             className="analytics-split"
             role="img"
-            aria-label={`${t("commission")} 15%, ${t("share")} 85%`}
+            aria-label={`${t("commission")} ${percent(commissionPct)}, ${t("share")} ${percent(sharePct)}`}
           >
-            <span />
-            <span />
+            <span style={{ width: `${commissionPct ?? 0}%` }} />
+            <span style={{ width: `${sharePct ?? 0}%` }} />
           </div>
           <div className="analytics-split-labels">
             <div>
               <span>
                 <i style={{ background: "#2563EB" }} />
-                {t("commission")} · 15%
+                {t("commission")} · {percent(commissionPct)}
               </span>
               <b>{format(d.current.commission)}</b>
             </div>
             <div>
               <span>
                 <i style={{ background: "#16A34A" }} />
-                {t("share")} · 85%
+                {t("share")} · {percent(sharePct)}
               </span>
               <b>{format(d.current.share)}</b>
             </div>
