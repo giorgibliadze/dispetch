@@ -8,6 +8,7 @@ import { requirePermission } from "../platform/access";
 import { ensure } from "../platform/errors";
 import { localInstant } from "../business/time";
 import { spreadsheetCell } from "../business/export-format";
+import { tableSheet } from "../business/xlsx-theme";
 
 /**
  * Registered (self-service) customer accounts: users with role CUSTOMER. This is separate
@@ -317,47 +318,33 @@ export async function exportCustomerAccounts(input: unknown) {
     orderBy: order(f.sort),
   });
   const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet("registered-customers", {
-    views: [{ state: "frozen", ySplit: 1 }],
-  });
-  sheet.columns = [
-    { header: "First name", key: "firstName", width: 18 },
-    { header: "Last name", key: "lastName", width: 20 },
-    { header: "Phone", key: "phone", width: 18 },
-    { header: "Email", key: "email", width: 30 },
-    {
-      header: "Registered",
-      key: "createdAt",
-      width: 20,
-      style: { numFmt: "yyyy-mm-dd hh:mm" },
-    },
-    { header: "Status", key: "status", width: 12 },
-    {
-      header: "Total bookings",
-      key: "totalBookings",
-      width: 15,
-      style: { numFmt: "0" },
-    },
-    {
-      header: "Last booking",
-      key: "lastBookingAt",
-      width: 20,
-      style: { numFmt: "yyyy-mm-dd hh:mm" },
-    },
-  ];
-  sheet.getRow(1).font = { bold: true };
-  sheet.autoFilter = { from: "A1", to: "H1" };
-  for (const row of rows.map(shape))
-    sheet.addRow({
-      firstName: spreadsheetCell(row.firstName),
-      lastName: spreadsheetCell(row.lastName),
-      phone: spreadsheetCell(row.phone),
-      email: spreadsheetCell(row.email),
-      createdAt: row.createdAt,
-      status: row.status,
-      totalBookings: row.totalBookings,
-      lastBookingAt: row.lastBookingAt,
-    });
+  tableSheet(
+    workbook,
+    "registered-customers",
+    "Registered customers",
+    [
+      { header: "First name", width: 18 },
+      { header: "Last name", width: 20 },
+      { header: "Phone", kind: "id", width: 18 },
+      { header: "Email", width: 30 },
+      { header: "Registered", kind: "datetime", width: 18 },
+      { header: "Status", kind: "status", width: 12 },
+      { header: "Total bookings", kind: "count", width: 15 },
+      { header: "Last booking", kind: "datetime", width: 18 },
+    ],
+    rows
+      .map(shape)
+      .map((row) => [
+        spreadsheetCell(row.firstName),
+        spreadsheetCell(row.lastName),
+        spreadsheetCell(row.phone),
+        spreadsheetCell(row.email),
+        row.createdAt,
+        row.status,
+        row.totalBookings,
+        row.lastBookingAt,
+      ]),
+  );
   const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
   await db.auditLog.create({
     data: {

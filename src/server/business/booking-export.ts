@@ -5,6 +5,15 @@ import { Prisma } from "@prisma/client";
 import ExcelJS from "exceljs";
 import { db } from "@/lib/db";
 import { csv, spreadsheetCell } from "./export-format";
+import {
+  brandedSheet,
+  finishSheet,
+  tableSheet,
+  writeHeader,
+  XLSX_HEADER_ROW,
+  XLSX_MAX_ROWS,
+  type XlsxColumn,
+} from "./xlsx-theme";
 const header = [
   "Reference",
   "Customer",
@@ -22,6 +31,27 @@ const header = [
   "Archived",
   "Archived at",
 ];
+const kinds: Pick<XlsxColumn, "kind" | "width">[] = [
+  { kind: "id", width: 20 },
+  {},
+  { kind: "id", width: 16 },
+  {},
+  { kind: "id", width: 16 },
+  { width: 26 },
+  { width: 26 },
+  { kind: "status" },
+  { kind: "date", width: 14 },
+  { kind: "money", width: 12 },
+  { kind: "center", width: 10 },
+  { kind: "datetime" },
+  {},
+  { kind: "flag" },
+  { kind: "datetime" },
+];
+const bookingColumns: XlsxColumn[] = header.map((h, i) => ({
+  header: h,
+  ...kinds[i],
+}));
 // Only business-facing fields: never export identity images/IDs, internal finance, credentials or tokens.
 const selection = {
   id: true,
@@ -81,27 +111,16 @@ export function exportAllBookings(actorId: string, format: "csv" | "xlsx") {
               })
             : null;
         function sheet() {
-          const s = workbook!.addWorksheet(
+          const s = brandedSheet(
+            workbook!,
             sheetNumber === 1 ? "bookings" : `bookings-${sheetNumber}`,
-            {
-              views: [{ state: "frozen", ySplit: 1 }],
-            },
+            sheetNumber === 1
+              ? "All bookings"
+              : `All bookings (${sheetNumber})`,
+            bookingColumns,
           );
-          s.columns = header.map((_, index) => ({
-            width: 24,
-            style:
-              index === 9
-                ? { numFmt: "#,##0.00" }
-                : index === 8
-                  ? { numFmt: "yyyy-mm-dd" }
-                  : index === 11 || index === 14
-                    ? { numFmt: "yyyy-mm-dd hh:mm" }
-                    : {},
-          }));
-          const row = s.addRow(header);
-          row.font = { bold: true };
-          row.commit();
-          sheetRows = 1;
+          writeHeader(s, bookingColumns);
+          sheetRows = XLSX_HEADER_ROW;
           return s;
         }
         let current = workbook ? sheet() : null;
@@ -141,7 +160,8 @@ export function exportAllBookings(actorId: string, format: "csv" | "xlsx") {
               await once(output, "drain", { signal: cancelled.signal });
           } else
             for (const values of rows) {
-              if (sheetRows === 1048576) {
+              if (sheetRows === XLSX_MAX_ROWS) {
+                finishSheet(current!, bookingColumns, sheetRows);
                 current!.commit();
                 sheetNumber++;
                 current = sheet();
@@ -163,7 +183,10 @@ export function exportAllBookings(actorId: string, format: "csv" | "xlsx") {
             await once(output, "drain", { signal: cancelled.signal });
         }
         if (output.destroyed) throw new Error("Export cancelled");
-        if (current) current.commit();
+        if (current) {
+          finishSheet(current, bookingColumns, sheetRows);
+          current.commit();
+        }
         await tx.auditLog.create({
           data: {
             actorId,
@@ -219,28 +242,17 @@ export async function exportFilteredBookings(actorId: string, input: unknown) {
     },
   });
   const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet("bookings", {
-    views: [{ state: "frozen", ySplit: 1 }],
-  });
-  const columns = [...header, "Service", "Vehicle category"];
-  sheet.columns = columns.map((_, index) => ({
-    width: index === 0 ? 26 : 22,
-    style:
-      index === 9
-        ? { numFmt: "#,##0.00" }
-        : index === 8
-          ? { numFmt: "yyyy-mm-dd" }
-          : index === 11 || index === 14
-            ? { numFmt: "yyyy-mm-dd hh:mm" }
-            : {},
-  }));
-  sheet.addRow(columns).font = { bold: true };
-  sheet.autoFilter = {
-    from: { row: 1, column: 1 },
-    to: { row: 1, column: columns.length },
-  };
-  for (const r of rows)
-    sheet.addRow([
+  const columns: XlsxColumn[] = [
+    ...bookingColumns,
+    { header: "Service" },
+    { header: "Vehicle category", width: 20 },
+  ];
+  tableSheet(
+    workbook,
+    "bookings",
+    "Bookings (filtered)",
+    columns,
+    rows.map((r) => [
       spreadsheetCell(r.reference),
       spreadsheetCell(r.customerName),
       spreadsheetCell(r.customerPhone),
@@ -263,7 +275,8 @@ export async function exportFilteredBookings(actorId: string, input: unknown) {
       r.archivedAt,
       spreadsheetCell(r.service?.nameEn),
       spreadsheetCell(r.vehicleCategory?.nameEn),
-    ]);
+    ]),
+  );
   const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
   await db.auditLog.create({
     data: {

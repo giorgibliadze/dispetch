@@ -9,7 +9,8 @@ import ExcelJS from "exceljs";
 import { db } from "@/lib/db";
 import { requireOwner } from "../platform/access";
 import { ensure } from "../platform/errors";
-import { csv, spreadsheetText } from "./export-format";
+import { csv, spreadsheetCell } from "./export-format";
+import { tableSheet, type XlsxColumn } from "./xlsx-theme";
 export async function exportData(input: unknown, sensitive = false) {
   const actor = await requireOwner(),
     data = z
@@ -105,13 +106,39 @@ export async function exportData(input: unknown, sensitive = false) {
   if (data.format === "csv") bytes = new TextEncoder().encode(csv(rows));
   else {
     const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet(data.dataset);
-    for (const row of rows) sheet.addRow(row.map(spreadsheetText));
-    sheet.getRow(1).font = { bold: true };
-    sheet.views = [{ state: "frozen", ySplit: 1 }];
-    sheet.columns.forEach((c) => {
-      c.width = 24;
-    });
+    const kinds: Pick<XlsxColumn, "kind" | "width">[] = [
+      { kind: "id", width: 20 },
+      { kind: "date", width: 15 },
+      {},
+      {},
+      {},
+      { kind: "money", width: 13 },
+      { kind: "center", width: 12 },
+      { kind: "money", width: 15 },
+      { kind: "money", width: 15 },
+      { kind: "status", width: 16 },
+      { kind: "status", width: 16 },
+    ];
+    const [head, ...body] = rows;
+    const columns = (head as string[]).map((header, i) => ({
+      header,
+      ...kinds[i],
+    }));
+    tableSheet(
+      workbook,
+      data.dataset,
+      "Completed bookings report",
+      columns,
+      body.map((row) =>
+        row.map((value, i) =>
+          // Amounts are real numbers in Excel; CSV keeps the fixed two-decimal text.
+          columns[i].kind === "money" && value !== ""
+            ? Number(value)
+            : spreadsheetCell(value),
+        ),
+      ),
+      true,
+    );
     bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
   }
   await db.auditLog.create({

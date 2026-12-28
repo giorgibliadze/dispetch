@@ -6,6 +6,42 @@ import ExcelJS from "exceljs";
 import { db } from "@/lib/db";
 import { csv, spreadsheetCell } from "./export-format";
 import { reveal } from "./protection";
+import {
+  brandedSheet,
+  finishSheet,
+  writeHeader,
+  XLSX_HEADER_ROW,
+  XLSX_MAX_ROWS,
+  type XlsxColumn,
+} from "./xlsx-theme";
+const kinds: Record<string, Pick<XlsxColumn, "kind" | "width">> = {
+  "Customer ID": { kind: "id", width: 28 },
+  "Driver ID": { kind: "id", width: 28 },
+  "Transaction ID": { kind: "id", width: 28 },
+  "First name": { width: 16 },
+  "Last name": { width: 18 },
+  Phone: { kind: "id", width: 16 },
+  Email: { width: 28 },
+  "Personal ID": { kind: "id", width: 15 },
+  Archived: { kind: "flag" },
+  Active: { kind: "flag" },
+  Plate: { kind: "center", width: 12 },
+  Approval: { kind: "status" },
+  "Created at": { kind: "datetime" },
+  Type: { kind: "status", width: 20 },
+  Amount: { kind: "money" },
+  Currency: { kind: "center", width: 10 },
+  "Payment status": { kind: "status" },
+  Date: { kind: "datetime" },
+  Booking: { kind: "id", width: 20 },
+  "Booking status": { kind: "status" },
+  "Booking archived": { kind: "flag", width: 12 },
+};
+const titles = {
+  customers: "All customers",
+  drivers: "All drivers",
+  finance: "All transactions",
+};
 export function exportAllRecords(
   actorId: string,
   dataset: "customers" | "drivers" | "finance",
@@ -81,16 +117,19 @@ export function exportAllRecords(
                 useStyles: true,
               })
             : null;
+        const columns: XlsxColumn[] = header.map((h) => ({
+          header: h,
+          ...kinds[h],
+        }));
         function sheet() {
-          const s = workbook!.addWorksheet(
+          const s = brandedSheet(
+            workbook!,
             sheetNumber === 1 ? dataset : dataset + "-" + sheetNumber,
-            { views: [{ state: "frozen", ySplit: 1 }] },
+            titles[dataset] + (sheetNumber === 1 ? "" : ` (${sheetNumber})`),
+            columns,
           );
-          s.columns = header.map(() => ({ width: 24 }));
-          const r = s.addRow(header);
-          r.font = { bold: true };
-          r.commit();
-          sheetRows = 1;
+          writeHeader(s, columns);
+          sheetRows = XLSX_HEADER_ROW;
           return s;
         }
         let current = workbook ? sheet() : null;
@@ -206,7 +245,8 @@ export function exportAllRecords(
           cursor = ids.at(-1);
           if (workbook) {
             for (const row of rows) {
-              if (sheetRows >= 1048576) {
+              if (sheetRows >= XLSX_MAX_ROWS) {
+                finishSheet(current!, columns, sheetRows);
                 current!.commit();
                 sheetNumber++;
                 current = sheet();
@@ -226,7 +266,10 @@ export function exportAllRecords(
           } else if (!output.write(csv(rows).replace(/^\uFEFF/, "")))
             await once(output, "drain", { signal: cancelled.signal });
         }
-        if (current) current.commit();
+        if (current) {
+          finishSheet(current, columns, sheetRows);
+          current.commit();
+        }
         await tx.auditLog.create({
           data: {
             actorId,
