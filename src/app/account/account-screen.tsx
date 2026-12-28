@@ -17,7 +17,10 @@ export async function AccountScreen({
   page: "orders" | "order" | "settings";
   children: (language: Awaited<ReturnType<typeof locale>>) => ReactNode;
 }) {
-  const user = await requirePage(["CUSTOMER"], "/account/login"),
+  const user = await requirePage(
+      ["CUSTOMER"],
+      `/account/login?next=${encodeURIComponent(page === "settings" ? "/account/settings" : "/account/orders")}`,
+    ),
     language = await locale(),
     t = translator(language),
     h = heroCopy(language),

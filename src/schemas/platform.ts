@@ -47,6 +47,8 @@ export const login = z
     email,
     password: z.string().min(1).max(128),
     area: z.enum(authAreas),
+    /** Page to return to after signing in; honoured only inside the account's own area. */
+    next: z.string().max(300).optional(),
   })
   .strict();
 export const forgot = z

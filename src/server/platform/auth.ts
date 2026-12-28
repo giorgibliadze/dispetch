@@ -1,4 +1,5 @@
 import { locale } from "./locale";
+import { safeNext } from "@/lib/auth-redirect";
 import { translator } from "@/lib/platform-i18n";
 import { randomBytes } from "node:crypto";
 import nodemailer from "nodemailer";
@@ -114,7 +115,10 @@ export async function authenticate(input: unknown) {
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
     });
-  return { ok: true, redirect: areaHome[data.area].home };
+  return {
+    ok: true,
+    redirect: safeNext(data.area, data.next) ?? areaHome[data.area].home,
+  };
 }
 export async function requestRecovery(input: unknown) {
   const t = translator(await locale());

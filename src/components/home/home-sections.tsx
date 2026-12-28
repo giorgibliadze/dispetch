@@ -160,9 +160,10 @@ export async function HomeSections({
               </li>
             ))}
           </ol>
-          <Link className="primary home-process-cta" href="#booking">
+          {/* A plain anchor fires hashchange, which opens the booking dialog. */}
+          <a className="primary home-process-cta" href="#booking">
             {c("processMore")} <ArrowRight size={16} aria-hidden="true" />
-          </Link>
+          </a>
         </div>
       </section>
 

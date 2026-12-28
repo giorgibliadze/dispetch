@@ -36,7 +36,10 @@ export async function DriverScreen(
       ([, value]) => typeof value === "string" && value !== "",
     ),
   );
-  const user = await requirePage(["DRIVER"], "/driver/login"),
+  const user = await requirePage(
+      ["DRIVER"],
+      `/driver/login?next=${encodeURIComponent("/driver/" + path.map(encodeURIComponent).join("/"))}`,
+    ),
     language = await locale(),
     t = translator(language);
   const [section, id] = path;

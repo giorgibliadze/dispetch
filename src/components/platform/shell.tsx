@@ -1,7 +1,7 @@
 import { company } from "@/lib/company";
 import type { ReactNode } from "react";
 import type { Actor } from "@/server/platform/access";
-import { hasPermission } from "@/server/platform/access";
+import { currentUser, hasPermission } from "@/server/platform/access";
 import { translator, type Locale } from "@/lib/platform-i18n";
 import { referenceCopy } from "@/lib/reference-copy";
 import { NavLink } from "./nav-link";
@@ -14,6 +14,12 @@ import towBanner from "../../../public/images/hero/tow-banner.webp";
 import kazbegiRoad from "../../../public/images/hero/kazbegi-road.webp";
 import transfer from "../../../public/images/hero/professional-transfer.webp";
 import flatbedTransport from "../../../public/images/about/flatbed-transport.webp";
+import { Home, Info, LogIn, Phone, Truck, UserRound } from "lucide-react";
+import { authCopy } from "@/lib/auth-copy";
+import { AccountMenu, type MenuAccount } from "../auth/account-menu";
+import { AuthDialog } from "../auth/auth-dialog";
+import { LogoutButton } from "../auth/logout-button";
+import "../auth/auth.css";
 
 /** Default banner photographs; a page can pass its own through `banner`. */
 const compactVisual = {
@@ -22,7 +28,18 @@ const compactVisual = {
   account: transfer,
   public: towBanner,
 } as const;
-export function Shell({
+/** First letters of the name. Georgian stays in its everyday script (no Mtavruli capitals). */
+function initials(...names: string[]) {
+  return names
+    .map((name) => {
+      const letter = [...name.trim()][0] ?? "";
+      return /[\u10A0-\u10FF\u1C90-\u1CBF]/.test(letter)
+        ? letter
+        : letter.toUpperCase();
+    })
+    .join("");
+}
+export async function Shell({
   children,
   language,
   user,
@@ -32,6 +49,7 @@ export function Shell({
   description,
   hero,
   banner,
+  accountControls = true,
 }: {
   children: ReactNode;
   language: Locale;
@@ -44,22 +62,47 @@ export function Shell({
   hero?: ReactNode;
   /** Overrides for the default page banner: imagery, breadcrumbs, a richer heading. */
   banner?: Partial<HeroBannerProps>;
+  /** Customer/driver sign-in controls; off on the management sign-in pages. */
+  accountControls?: boolean;
 }) {
   const t = translator(language),
     r = referenceCopy(language),
+    a = authCopy(language),
     info = company(language);
+  // Management keeps its own sign-in, menu and header; every other area shares the
+  // customer/driver sign-in controls, driven by the same server session.
+  const management = area === "management" || !accountControls,
+    viewer = management ? user : (user ?? (await currentUser())),
+    account: MenuAccount | null = viewer
+      ? {
+          name: `${viewer.firstName} ${viewer.lastName}`.trim(),
+          initials: initials(viewer.firstName, viewer.lastName),
+          role:
+            viewer.role === "CUSTOMER"
+              ? "CUSTOMER"
+              : viewer.role === "DRIVER"
+                ? "DRIVER"
+                : "STAFF",
+        }
+      : null,
+    cabinet =
+      account?.role === "CUSTOMER"
+        ? "/account/orders"
+        : account?.role === "DRIVER"
+          ? "/driver/dashboard"
+          : account
+            ? "/management/dashboard"
+            : null;
+  const publicNav = [
+    { label: a("navHome"), href: "/", Icon: Home },
+    { label: a("navAbout"), href: "/about", Icon: Info },
+    { label: a("navDrivers"), href: "/drivers", Icon: Truck },
+    { label: a("navCabinet"), href: cabinet, Icon: UserRound },
+    { label: a("navContacts"), href: "/contact", Icon: Phone },
+  ];
   const nav =
     area === "public"
-      ? [
-          ["home", "/", "▦"],
-          ["booking", "/#booking", "▤"],
-          ["driverLogin", "/driver/login", "▰"],
-          ["register", "/driver/register", "▧"],
-          ["about", "/about", "ⓘ"],
-          ["contact", "/contact", "✉"],
-          ["drivers", "/drivers", "▰"],
-          ["myAccount", "/account/orders", "◉"],
-        ]
+      ? []
       : area === "account"
         ? [
             ["myOrders", "/account/orders", "▤"],
@@ -140,23 +183,56 @@ export function Shell({
             <strong>{role}</strong>
           </div>
           <nav id="nav" aria-label={r("მენიუ")}>
-            {nav.map(([label, url, icon]) => (
-              <NavLink href={url} key={url}>
-                <span className="ico" aria-hidden="true">
-                  {icon}
-                </span>
-                {area === "public" && label === "home"
-                  ? r("გადაზიდვები")
-                  : t(label)}
-              </NavLink>
-            ))}
+            {area === "public"
+              ? publicNav.map(({ label, href, Icon }) => {
+                  const content = (
+                    <>
+                      <span className="ico" aria-hidden="true">
+                        <Icon size={18} strokeWidth={1.9} />
+                      </span>
+                      {label}
+                    </>
+                  );
+                  // Guests: "My account" opens the sign-in choice (or /login without JS).
+                  return href ? (
+                    <NavLink href={href} key={label}>
+                      {content}
+                    </NavLink>
+                  ) : (
+                    <a
+                      className="side-btn"
+                      href="/login"
+                      data-auth-open="login"
+                      key={label}
+                    >
+                      {content}
+                    </a>
+                  );
+                })
+              : nav.map(([label, url, icon]) => (
+                  <NavLink href={url} key={url}>
+                    <span className="ico" aria-hidden="true">
+                      {icon}
+                    </span>
+                    {t(label)}
+                  </NavLink>
+                ))}
           </nav>
-          {user && (
-            <ApiForm
-              endpoint="/api/auth/logout"
-              language={language}
-              label="logout"
-            />
+          {management ? (
+            user && (
+              <ApiForm
+                endpoint="/api/auth/logout"
+                language={language}
+                label="logout"
+              />
+            )
+          ) : viewer ? (
+            <LogoutButton label={a("logout")} busyLabel={a("loggingOut")} />
+          ) : (
+            <a className="sidebar-auth" href="/login" data-auth-open="login">
+              <LogIn size={18} aria-hidden="true" />
+              <span>{a("login")}</span>
+            </a>
           )}
         </>
       }
@@ -183,14 +259,19 @@ export function Shell({
           >
             🔔 <span>0</span>
           </span>
-          <div
-            className="avatar"
-            title={user ? `${user.firstName} ${user.lastName}` : undefined}
-          >
-            {user
-              ? `${user.firstName[0]}${user.lastName[0]}`.toUpperCase()
-              : "GD"}
-          </div>
+          {management ? (
+            <div
+              className="avatar"
+              title={user ? `${user.firstName} ${user.lastName}` : undefined}
+            >
+              {user
+                ? `${user.firstName[0]}${user.lastName[0]}`.toUpperCase()
+                : "GD"}
+            </div>
+          ) : (
+            <AccountMenu language={language} account={account} />
+          )}
+          {!management && !viewer && <AuthDialog language={language} />}
         </>
       }
     >

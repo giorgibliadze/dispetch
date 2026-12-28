@@ -140,8 +140,8 @@ test("original mobile menu and request modal remain functional without exposing 
   await expect(page.locator(".sidebar")).toHaveClass(/open/);
   await page.keyboard.press("Escape");
   await expect(page.locator(".sidebar")).not.toHaveClass(/open/);
-  await menu.click();
-  await page.locator('a[href="/#booking"]').click();
+  // The public sidebar no longer lists booking; the request modal opens from the homepage call to action.
+  await page.locator('a.home-process-cta[href="#booking"]').click();
   await expect(page.locator("#booking[open]")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#booking")).not.toBeVisible();
