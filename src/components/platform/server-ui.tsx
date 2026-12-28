@@ -1,4 +1,3 @@
-import {ListPagination} from "../management/list-pagination";
 import { BookingActions } from "@/components/business/booking-actions";
 import { cleanLegacyName } from "@/lib/driver-name";
 import Link from "next/link";
@@ -102,53 +101,7 @@ export function Badge({
 export function Empty({ language }: { language: Locale }) {
   return <p className="empty">{translator(language)("empty")}</p>;
 }
-export function Pager({
-  page,
-  pages,
-  params,
-  language,
-  total,
-  pageKey,
-}: {
-  total?:number;
-  language: Locale;
-  page: number;
-  pages: number;
-  params: Record<string, string | undefined>;
-  pageKey?: string;
-}) {
-  if(total!==undefined)return <ListPagination total={total} page={page} pages={pages} params={params} language={language} pageKey={pageKey}/>;
-  const href = (value: number) => {
-    const query = new URLSearchParams();
-    for (const [key, item] of Object.entries(params))
-      if (item) query.set(key, item);
-    query.set("page", String(value));
-    return "?" + query.toString();
-  };
-  return pages > 1 ? (
-    <nav
-      className="platform-pagination"
-      aria-label={translator(language)("bookings")}
-    >
-      {page > 1 && (
-        <Link
-          href={href(page - 1)}
-          aria-label={translator(language)("previous")}
-        >
-          ←
-        </Link>
-      )}
-      <span>
-        {page} / {pages}
-      </span>
-      {page < pages && (
-        <Link href={href(page + 1)} aria-label={translator(language)("next")}>
-          →
-        </Link>
-      )}
-    </nav>
-  ) : null;
-}
+export { Pager } from "./pager";
 export function Filters({
   language,
   kind = "bookings",

@@ -93,6 +93,7 @@ export function HeroBanner({
           alt={image.alt}
           fill
           preload
+          fetchPriority="high"
           placeholder="blur"
           sizes={contentSizes}
           className="hero-banner-photo"

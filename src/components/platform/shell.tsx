@@ -14,7 +14,29 @@ import towBanner from "../../../public/images/hero/tow-banner.webp";
 import kazbegiRoad from "../../../public/images/hero/kazbegi-road.webp";
 import transfer from "../../../public/images/hero/professional-transfer.webp";
 import flatbedTransport from "../../../public/images/about/flatbed-transport.webp";
-import { Home, Info, LogIn, Phone, Truck, UserRound } from "lucide-react";
+import {
+  BarChart3,
+  CarFront,
+  ClipboardList,
+  Home,
+  Info,
+  LayoutDashboard,
+  LogIn,
+  Mail,
+  PackagePlus,
+  Phone,
+  Settings,
+  Tag,
+  Truck,
+  UserCheck,
+  UserCog,
+  UserRound,
+  Users,
+  Wallet,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+import { navCopy } from "@/lib/nav-copy";
 import { authCopy } from "@/lib/auth-copy";
 import { AccountMenu, type MenuAccount } from "../auth/account-menu";
 import { AuthDialog } from "../auth/auth-dialog";
@@ -100,61 +122,105 @@ export async function Shell({
     { label: a("navCabinet"), href: cabinet, Icon: UserRound },
     { label: a("navContacts"), href: "/contact", Icon: Phone },
   ];
-  const nav =
+  type NavItem = [label: string, href: string, icon: string | LucideIcon];
+  type NavGroup = { heading?: string; items: NavItem[] };
+  const can = (permission: Parameters<typeof hasPermission>[1]) =>
+      !!user && hasPermission(user, permission),
+    owner = user?.role === "OWNER",
+    g = navCopy(language);
+  // Management menu in task order: daily work first, then clients, catalogue, money, administration.
+  const managementNav: NavGroup[] = [
+    { items: [["dashboard", "/management/dashboard", LayoutDashboard]] },
+    {
+      heading: g("operations"),
+      items: [
+        ...(can("BOOKING_READ")
+          ? ([["bookings", "/management/bookings", ClipboardList]] as NavItem[])
+          : []),
+        ...(can("DRIVER_READ")
+          ? ([["drivers", "/management/drivers", Truck]] as NavItem[])
+          : []),
+        ...(can("BOOKING_READ")
+          ? ([
+              ["contactMessages", "/management/contact-messages", Mail],
+            ] as NavItem[])
+          : []),
+      ],
+    },
+    {
+      heading: g("clients"),
+      items: [
+        ...(owner
+          ? ([["customers", "/management/customers", Users]] as NavItem[])
+          : []),
+        ...(can("CUSTOMER_ACCOUNT_READ")
+          ? ([
+              [
+                "registeredCustomers",
+                "/management/registered-customers",
+                UserCheck,
+              ],
+            ] as NavItem[])
+          : []),
+      ],
+    },
+    {
+      heading: g("catalogue"),
+      items: owner
+        ? [
+            ["services", "/management/services", Wrench],
+            ["legacy", "/management/workspace", PackagePlus],
+            ["vehicleCategories", "/management/vehicle-categories", CarFront],
+            ["fixedPrices", "/management/prices", Tag],
+          ]
+        : [],
+    },
+    {
+      heading: g("money"),
+      items: owner
+        ? [
+            ["finance", "/management/finance", Wallet],
+            ["analytics", "/management/analytics", BarChart3],
+          ]
+        : [],
+    },
+    {
+      // Dispatchers only reach their own password and sessions here.
+      heading: owner ? g("administration") : g("account"),
+      items: [
+        ...(owner
+          ? ([["employees", "/management/users", UserCog]] as NavItem[])
+          : []),
+        ["settings", "/management/settings", Settings],
+      ],
+    },
+  ];
+  const nav: NavGroup[] =
     area === "public"
       ? []
       : area === "account"
         ? [
-            ["myOrders", "/account/orders", "▤"],
-            ["bookService", "/#booking", "＋"],
-            ["accountSettings", "/account/settings", "⚙"],
-            ["home", "/", "▦"],
+            {
+              items: [
+                ["myOrders", "/account/orders", "▤"],
+                ["bookService", "/#booking", "＋"],
+                ["accountSettings", "/account/settings", "⚙"],
+                ["home", "/", "▦"],
+              ],
+            },
           ]
         : area === "driver"
           ? [
-              ["dashboard", "/driver/dashboard", "▦"],
-              ["bookings", "/driver/bookings", "▤"],
-              ["profile", "/driver/profile", "▰"],
-              ["settings", "/driver/settings", "⚙"],
+              {
+                items: [
+                  ["dashboard", "/driver/dashboard", "▦"],
+                  ["bookings", "/driver/bookings", "▤"],
+                  ["profile", "/driver/profile", "▰"],
+                  ["settings", "/driver/settings", "⚙"],
+                ],
+              },
             ]
-          : [
-              ["dashboard", "/management/dashboard", "▦"],
-              ...(user && hasPermission(user, "BOOKING_READ")
-                ? [
-                    ["bookings", "/management/bookings", "▤"],
-                    ["contactMessages", "/management/contact-messages", "✉"],
-                  ]
-                : []),
-              ...(user && hasPermission(user, "DRIVER_READ")
-                ? [["drivers", "/management/drivers", "▰"]]
-                : []),
-              ...(user && hasPermission(user, "CUSTOMER_ACCOUNT_READ")
-                ? [
-                    [
-                      "registeredCustomers",
-                      "/management/registered-customers",
-                      "◉",
-                    ],
-                  ]
-                : []),
-              ...(user?.role === "OWNER"
-                ? [
-                    ["customers", "/management/customers", "▧"],
-                    ["fixedPrices", "/management/prices", "₾"],
-                    ["services", "/management/services", "▦"],
-                    ["finance", "/management/finance", "₾"],
-                    ["analytics", "/management/analytics", "▥"],
-                    ["employees", "/management/users", "▧"],
-                    [
-                      "vehicleCategories",
-                      "/management/vehicle-categories",
-                      "▦",
-                    ],
-                    ["legacy", "/management/workspace", "◈"],
-                  ]
-                : []),
-              ["settings", "/management/settings", "⚙"],
-            ];
+          : managementNav.filter((group) => group.items.length);
   const role = user
     ? user.role === "OWNER"
       ? t("management")
@@ -182,7 +248,11 @@ export async function Shell({
             <span>{r("სამუშაო სივრცე")}</span>
             <strong>{role}</strong>
           </div>
-          <nav id="nav" aria-label={r("მენიუ")}>
+          <nav
+            id="nav"
+            aria-label={r("მენიუ")}
+            className={nav.length > 1 ? "nav-grouped" : undefined}
+          >
             {area === "public"
               ? publicNav.map(({ label, href, Icon }) => {
                   const content = (
@@ -209,14 +279,35 @@ export async function Shell({
                     </a>
                   );
                 })
-              : nav.map(([label, url, icon]) => (
-                  <NavLink href={url} key={url}>
-                    <span className="ico" aria-hidden="true">
-                      {icon}
-                    </span>
-                    {t(label)}
-                  </NavLink>
-                ))}
+              : nav.map((group, index) => {
+                  const links = group.items.map(([label, url, Icon]) => (
+                    <NavLink href={url} key={url}>
+                      <span className="ico" aria-hidden="true">
+                        {typeof Icon === "string" ? (
+                          Icon
+                        ) : (
+                          <Icon size={18} strokeWidth={1.9} />
+                        )}
+                      </span>
+                      {t(label as Parameters<typeof t>[0])}
+                    </NavLink>
+                  ));
+                  return group.heading ? (
+                    <div
+                      className="nav-group"
+                      role="group"
+                      aria-labelledby={`nav-group-${index}`}
+                      key={group.heading}
+                    >
+                      <span className="nav-heading" id={`nav-group-${index}`}>
+                        {group.heading}
+                      </span>
+                      {links}
+                    </div>
+                  ) : (
+                    links
+                  );
+                })}
           </nav>
           {management ? (
             user && (

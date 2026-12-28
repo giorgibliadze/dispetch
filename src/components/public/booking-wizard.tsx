@@ -11,11 +11,11 @@ import {
   type PublicCategory,
   type PublicDriver,
 } from "@/lib/public-types";
-import { vehicleBodies } from "@/schemas/business";
+import { vehicleBodies } from "@/lib/vehicle-bodies";
 import { DriverCard } from "./driver-card";
 import { CategoryIcon } from "../ui/category-icon";
 import { notifyDataChanged } from "@/lib/data-sync";
-import { tbilisiDay } from "@/server/business/time";
+import { tbilisiDay } from "@/lib/tbilisi-day";
 import styles from "./business-booking.module.css";
 import "./booking-location.css";
 import "./booking-form.css";

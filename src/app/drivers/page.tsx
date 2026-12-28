@@ -1,7 +1,7 @@
 import { Shell } from "@/components/platform/shell";
 import { DriverCard } from "@/components/public/driver-card";
 import { ManagedSelect } from "@/components/ui/managed-select";
-import { Pager } from "@/components/platform/server-ui";
+import { Pager } from "@/components/platform/pager";
 import {
   publicCategories,
   publicDrivers,

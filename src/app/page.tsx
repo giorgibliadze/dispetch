@@ -1,5 +1,4 @@
 import { Shell } from "@/components/platform/shell";
-import { fields, bookingFields } from "@/components/platform/server-ui";
 import { PublicBooking } from "@/components/platform/public-booking";
 import { locale } from "@/server/platform/locale";
 import { referenceCopy } from "@/lib/reference-copy";
@@ -113,13 +112,7 @@ export default async function Home() {
     >
       <HomeLive
         language={language}
-        booking={
-          <PublicBooking
-            language={language}
-            account={account}
-            fields={fields(bookingFields)}
-          />
-        }
+        booking={<PublicBooking language={language} account={account} />}
       />
       <HomeSections
         language={language}

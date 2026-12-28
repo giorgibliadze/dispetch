@@ -1,13 +1,6 @@
 import { z } from "zod";
 export const localDate = z.iso.date();
-export function tbilisiDay(now = new Date()) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Tbilisi",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
+export { tbilisiDay } from "../../lib/tbilisi-day";
 export function localInstant(day: string, minute: number) {
   return new Date(new Date(day + "T00:00:00+04:00").getTime() + minute * 60000);
 }

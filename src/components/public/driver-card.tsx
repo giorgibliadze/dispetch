@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { PublicDriver } from "@/lib/public-types";
 import { categoryText } from "@/lib/public-types";
+import { mediaImage } from "@/lib/media-url";
 import { translator, type Locale } from "@/lib/platform-i18n";
 export function DriverCard({
   driver,
@@ -21,11 +21,15 @@ export function DriverCard({
     <article className="driver-card">
       {transporter && (
         <div className="driver-image">
-          <Image
-            src={`/api/media/${transporter.imageId}`}
+          {/* Plain img: /api/media serves sized copies itself and must not pass through the image cache. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            {...mediaImage(transporter.imageId)}
+            sizes="(max-width: 700px) calc(100vw - 32px), 560px"
             width={800}
             height={450}
-            unoptimized
+            loading="lazy"
+            decoding="async"
             alt={`${t("TRANSPORTER")} — ${driver.publicDisplayName}`}
           />
         </div>
@@ -35,11 +39,13 @@ export function DriverCard({
           <div className="public-driver-name">
             {profile ? (
               <span className="avatar">
-                <Image
-                  src={`/api/media/${profile.imageId}`}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/media/${profile.imageId}?w=96`}
                   width={36}
                   height={36}
-                  unoptimized
+                  loading="lazy"
+                  decoding="async"
                   alt={`${t("PROFILE")} — ${driver.publicDisplayName}`}
                 />
               </span>

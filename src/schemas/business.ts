@@ -1,12 +1,7 @@
 import { z } from "zod";
 import { email, phone } from "./platform";
-export const vehicleBodies = [
-  "SEDAN",
-  "SUV",
-  "HATCHBACK",
-  "PICKUP",
-  "MINIBUS",
-] as const;
+import { vehicleBodies } from "../lib/vehicle-bodies";
+export { vehicleBodies };
 export const locationZones = ["CITY", "OUTSIDE_CITY"] as const;
 export const businessBooking = z
   .object({

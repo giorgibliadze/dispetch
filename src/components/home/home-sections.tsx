@@ -142,7 +142,13 @@ export async function HomeSections({
 
       <section className="home-process" aria-labelledby="home-process-title">
         <div className="home-process-photo" aria-hidden="true">
-          <Image src={road} alt="" placeholder="blur" fill sizes="100vw" />
+          <Image
+            src={road}
+            alt=""
+            placeholder="blur"
+            fill
+            sizes="(max-width: 980px) 100vw, (max-width: 1788px) calc(100vw - 302px), 1486px"
+          />
         </div>
         <div className="home-process-inner">
           <header className="home-head">

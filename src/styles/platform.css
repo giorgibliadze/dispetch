@@ -782,3 +782,33 @@
     min-height: 0;
   }
 }
+
+/* Management sidebar: items grouped under small section headings. */
+.sidebar #nav.nav-grouped {
+  gap: 2px;
+}
+.sidebar .nav-group {
+  display: grid;
+  gap: 2px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff14;
+}
+.sidebar .nav-heading {
+  padding: 0 10px 4px;
+  color: #8193ab;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sidebar #nav.nav-grouped .side-btn {
+  min-height: 40px;
+  padding-block: 9px;
+}
+/* Uppercase would turn Georgian into Mtavruli capitals; keep regular letters. */
+:lang(ka) .sidebar .nav-heading {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 0.74rem;
+}

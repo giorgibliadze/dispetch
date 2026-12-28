@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
+import { mediaImage } from "@/lib/media-url";
 import { Shell } from "@/components/platform/shell";
 import { DriverCard } from "@/components/public/driver-card";
 import { publicDriver } from "@/server/public-platform/catalog";
@@ -45,11 +45,14 @@ export default async function Page({
             {driver.photos.map((photo) => (
               <div className="suite-photo" key={photo.id}>
                 <h3>{t(photo.kind)}</h3>
-                <Image
-                  src={`/api/media/${photo.imageId}`}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  {...mediaImage(photo.imageId, 960)}
+                  sizes="(max-width: 700px) calc(100vw - 32px), 50vw"
                   width={800}
                   height={500}
-                  unoptimized
+                  loading="lazy"
+                  decoding="async"
                   alt={`${t(photo.kind)} — ${driver.publicDisplayName}`}
                 />
               </div>

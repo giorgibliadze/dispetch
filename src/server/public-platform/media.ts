@@ -13,6 +13,42 @@ import { normalizeImage, MAX_IMAGE_BYTES } from "./image-processing";
 import { normalizeIcon, MAX_ICON_BYTES } from "./icon-processing";
 import { stageImage, discardStaged, imageBytes } from "./storage";
 import { publicDriverWhere } from "./projections";
+import sharp from "sharp";
+
+import { MEDIA_WIDTHS } from "../../lib/media-url";
+const resized = new Map<string, Uint8Array<ArrayBuffer>>();
+let resizedBytes = 0;
+const RESIZED_LIMIT = 48 * 1024 * 1024;
+/** Downscaled WebP for a stored image. Image ids are immutable, so copies are kept in a bounded memory cache. */
+async function downscaled(
+  id: string,
+  data: Uint8Array<ArrayBuffer>,
+  width: number,
+) {
+  const key = `${id}:${width}`,
+    hit = resized.get(key);
+  if (hit) {
+    resized.delete(key);
+    resized.set(key, hit);
+    return hit;
+  }
+  const out = new Uint8Array(
+    await sharp(data, { limitInputPixels: 16000000, animated: false })
+      .resize({ width, withoutEnlargement: true })
+      .webp({ quality: 78 })
+      .toBuffer(),
+  );
+  // Keep the original when it is already smaller.
+  const result = out.byteLength < data.byteLength ? out : data;
+  resized.set(key, result);
+  resizedBytes += result.byteLength;
+  for (const [old, bytes] of resized) {
+    if (resizedBytes <= RESIZED_LIMIT) break;
+    resized.delete(old);
+    resizedBytes -= bytes.byteLength;
+  }
+  return result;
+}
 export async function uploadDriverPhoto(req: NextRequest, driverId?: string) {
   const actor = driverId
     ? await requirePermission("DRIVER_WRITE")
@@ -230,7 +266,7 @@ export async function removeCategoryIcon(id: string) {
     return { ok: true };
   });
 }
-export async function serveImage(id: string) {
+export async function serveImage(id: string, requestedWidth?: number) {
   const image = await db.storedImage.findUnique({
     where: { id },
     select: { provider: true, objectKey: true, mimeType: true },
@@ -274,10 +310,16 @@ export async function serveImage(id: string) {
     where: { id },
     select: { data: true },
   });
-  const data = await imageBytes({ ...image, data: stored.data });
+  const original = await imageBytes({ ...image, data: stored.data });
   // Only the two formats ever stored; SVG is served under a sandboxing CSP and nosniff.
   const type =
     image.mimeType === "image/svg+xml" ? "image/svg+xml" : "image/webp";
+  // Resizing happens only after the access check above has passed.
+  const width =
+    requestedWidth && type === "image/webp"
+      ? (MEDIA_WIDTHS.find((w) => w >= requestedWidth) ?? null)
+      : null;
+  const data = width ? await downscaled(id, original, width) : original;
   return new Response(data, {
     headers: {
       "Content-Type": type,
