@@ -12,6 +12,7 @@ import { availabilityValues } from "@/schemas/public-platform";
 import { locale } from "@/server/platform/locale";
 import { translator } from "@/lib/platform-i18n";
 import { heroCopy } from "@/lib/hero-copy";
+import towFlatbed from "../../../public/images/hero/tow-flatbed.webp";
 export default async function Page({
   searchParams,
 }: {
@@ -32,6 +33,7 @@ export default async function Page({
       language={language}
       title={t("drivers")}
       description={heroCopy(language)("driversIntro")}
+      banner={{ image: { src: towFlatbed, alt: "", position: "50% 45%" } }}
     >
       <form className="suite-toolbar platform-filters">
         <label>

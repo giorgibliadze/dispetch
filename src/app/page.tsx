@@ -1,4 +1,3 @@
-import { PublicServices } from "@/components/business/public-services";
 import { Shell } from "@/components/platform/shell";
 import {
   fields,
@@ -17,6 +16,7 @@ import { GeorgiaMap } from "@/components/hero/georgia-map";
 import { heroCopy } from "@/lib/hero-copy";
 import { Suspense } from "react";
 import { GoogleReviewsSection } from "@/components/public/google-reviews";
+import { HomeSections } from "@/components/home/home-sections";
 import { heroServices } from "@/server/business/locations";
 import { servedMapCities } from "@/components/hero/georgia-map-data";
 import { bookingAccount } from "@/server/account/booking-account";
@@ -231,10 +231,14 @@ export default async function Home() {
           </div>
         </aside>
       </section>
-      <PublicServices language={language} />
-      <Suspense fallback={null}>
-        <GoogleReviewsSection language={language} />
-      </Suspense>
+      <HomeSections
+        language={language}
+        reviews={
+          <Suspense fallback={null}>
+            <GoogleReviewsSection language={language} />
+          </Suspense>
+        }
+      />
     </Shell>
   );
 }

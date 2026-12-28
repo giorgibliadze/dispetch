@@ -11,6 +11,17 @@ import { WorkspaceFrame } from "./workspace-frame";
 import { HeroBanner, type HeroBannerProps } from "../hero/hero-banner";
 import { heroCopy } from "@/lib/hero-copy";
 import towBanner from "../../../public/images/hero/tow-banner.webp";
+import kazbegiRoad from "../../../public/images/hero/kazbegi-road.webp";
+import transfer from "../../../public/images/hero/professional-transfer.webp";
+import flatbedTransport from "../../../public/images/about/flatbed-transport.webp";
+
+/** Default banner photographs; a page can pass its own through `banner`. */
+const compactVisual = {
+  management: towBanner,
+  driver: flatbedTransport,
+  account: transfer,
+  public: towBanner,
+} as const;
 export function Shell({
   children,
   language,
@@ -194,10 +205,11 @@ export function Shell({
                   { label: title },
                 ],
                 breadcrumbLabel: heroCopy(language)("breadcrumb"),
+                image: { src: kazbegiRoad, alt: "", position: "50% 62%" },
               }
             : {
                 variant: "compact" as const,
-                ...(area === "management" ? { visual: towBanner } : {}),
+                visual: compactVisual[area],
               })}
           title={title}
           description={description}

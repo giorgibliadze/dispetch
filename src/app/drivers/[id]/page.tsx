@@ -7,6 +7,7 @@ import { AppError } from "@/server/platform/errors";
 import { locale } from "@/server/platform/locale";
 import { translator } from "@/lib/platform-i18n";
 import { heroCopy } from "@/lib/hero-copy";
+import carrier from "../../../../public/images/about/vehicle-carrier.webp";
 export default async function Page({
   params,
 }: {
@@ -28,6 +29,7 @@ export default async function Page({
       banner={{
         title: heroCopy(language)("driverPublicTitle"),
         description: heroCopy(language)("driverPublicIntro"),
+        image: { src: carrier, alt: "", position: "60% 55%" },
         breadcrumbs: [
           { label: t("home"), href: "/" },
           { label: t("drivers"), href: "/drivers" },

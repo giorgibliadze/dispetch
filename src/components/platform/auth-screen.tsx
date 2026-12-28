@@ -5,6 +5,8 @@ import { ApiForm, fields, profileFields } from "./server-ui";
 import { locale } from "@/server/platform/locale";
 import { translator } from "@/lib/platform-i18n";
 import { heroCopy } from "@/lib/hero-copy";
+import transfer from "../../../public/images/hero/professional-transfer.webp";
+import towFlatbed from "../../../public/images/hero/tow-flatbed.webp";
 export async function AuthScreen({
   area,
   mode,
@@ -67,7 +69,13 @@ export async function AuthScreen({
           : h(`${mode}Intro`)
       }
       banner={{
-        ...(area === "management" ? { variant: "compact" as const } : {}),
+        ...(area === "management"
+          ? { variant: "compact" as const }
+          : {
+              image: customer
+                ? { src: transfer, alt: "", position: "50% 40%" }
+                : { src: towFlatbed, alt: "", position: "50% 45%" },
+            }),
         icon: <Icon size={22} strokeWidth={1.8} aria-hidden="true" />,
       }}
     >
