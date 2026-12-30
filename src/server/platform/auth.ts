@@ -14,6 +14,7 @@ import {
   requireUser,
 } from "./access";
 import { dummyPasswordHash, hashPassword, verifyPassword } from "./passwords";
+import { appUrl } from "./app-url";
 export async function register(input: unknown) {
   const data = schemas.registration.parse(input);
   const hash = await hashPassword(data.password);
@@ -129,10 +130,7 @@ export async function requestRecovery(input: unknown) {
   });
   if (user?.isActive && areaAllows(data.area, user.role)) {
     const token = randomBytes(32).toString("base64url");
-    const url = new URL(
-      `${areaHome[data.area].base}/reset-password`,
-      process.env.APP_URL || "http://localhost:3100",
-    );
+    const url = new URL(`${areaHome[data.area].base}/reset-password`, appUrl());
     url.searchParams.set("token", token);
     const message = await db.$transaction(async (tx) => {
       await tx.passwordReset.create({

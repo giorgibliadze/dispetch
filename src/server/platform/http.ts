@@ -5,6 +5,7 @@ import { AppError, ensure } from "./errors";
 import { db } from "@/lib/db";
 import { digest } from "./access";
 import { revalidateMutation } from "./revalidation";
+import { allowedOrigins } from "./app-url";
 export async function jsonBody(req: NextRequest) {
   const reader = req.body?.getReader();
   ensure(reader, 400, "VALIDATION_FAILED");
@@ -29,9 +30,8 @@ export async function jsonBody(req: NextRequest) {
   }
 }
 export function assertOrigin(req: NextRequest) {
-  const expected = new URL(process.env.APP_URL || "http://localhost:3100")
-    .origin;
-  ensure(req.headers.get("origin") === expected, 403, "INVALID_ORIGIN");
+  const origin = req.headers.get("origin");
+  ensure(!!origin && allowedOrigins().has(origin), 403, "INVALID_ORIGIN");
 }
 export function clientKey(req: NextRequest) {
   return process.env.TRUST_PROXY === "true"
