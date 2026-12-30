@@ -5,6 +5,7 @@ import { Pencil, Download, Trash2, Eye } from "lucide-react";
 import { translator, type Locale } from "@/lib/platform-i18n";
 import { useRouter } from "next/navigation";
 import { notifyDataChanged } from "@/lib/data-sync";
+import { downloadInvoice } from "@/lib/invoice-download";
 export function BookingActions({
   id,
   version,
@@ -26,20 +27,9 @@ export function BookingActions({
   async function download() {
     if (busy) return;
     setBusy(true);
-    try {
-      const r = await fetch(`/api/management/bookings/${id}/invoice`);
-      if (!r.ok) throw new Error((await r.json()).error);
-      const url = URL.createObjectURL(await r.blob()),
-        a = document.createElement("a");
-      a.href = url;
-      a.download = `invoice-${id}.pdf`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "error");
-    } finally {
-      setBusy(false);
-    }
+    const error = await downloadInvoice(id);
+    if (error) setMessage(error);
+    setBusy(false);
   }
   async function archive() {
     if (busy) return;
@@ -62,7 +52,14 @@ export function BookingActions({
   }
   return (
     <div className="modal-actions">
-      <Link className="ghost" href={`/management/bookings/${id}`} aria-label={t("view")} title={t("view")}><Eye size={16}/></Link>
+      <Link
+        className="ghost"
+        href={`/management/bookings/${id}`}
+        aria-label={t("view")}
+        title={t("view")}
+      >
+        <Eye size={16} />
+      </Link>
       <Link
         className="ghost"
         href={`/management/bookings/${id}`}

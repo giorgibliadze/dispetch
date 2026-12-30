@@ -10,6 +10,7 @@ import { translator, type Locale } from "@/lib/platform-i18n";
 import { cleanLegacyName } from "@/lib/driver-name";
 import { gel } from "@/lib/analytics-format";
 import { earnedFinance } from "@/server/business/finance";
+import { activeInvoice } from "@/server/business/invoices";
 import {
   ApiForm,
   Panel,
@@ -31,6 +32,7 @@ import { RequestInformation } from "../public/request-information";
 import { EditDialog } from "./edit-dialog";
 import { RecordDetails } from "./record-drawer";
 import { RecordActions } from "./record-actions";
+import { InvoiceDownload } from "./invoice-download";
 import { ListPagination } from "./list-pagination";
 import { CompactBookingTable } from "./compact-tables";
 import type { Params } from "./table-tools";
@@ -107,22 +109,62 @@ export async function BookingRecordDetails({
           take: 50,
         })
       : [];
+  const issued =
+    user.role === "OWNER" && booking.status === "COMPLETED"
+      ? await activeInvoice(id)
+      : null;
   const editor = (
     <>
       {user.role === "OWNER" && booking.priceSnapshot === null && (
         <Pricing language={language} booking={booking} />
       )}
       {user.role === "OWNER" && booking.status === "COMPLETED" && (
-        <Panel title={t("invoice")}>
-          <ApiForm
-            endpoint={`/api/management/bookings/${id}/invoice`}
-            method="DELETE"
-            language={language}
-            confirmation
-            hidden={{ confirmed: true }}
-            fields={fields(["reason"])}
-            label="voidInvoice"
-          />
+        <Panel title={t("invoiceSection")}>
+          <div className="invoice-panel">
+            <p className={issued ? "invoice-state issued" : "invoice-state"}>
+              {issued
+                ? `${t("invoiceIssuedAs")}: ${issued.number} · ${date(issued.issuedAt, language)}`
+                : t("invoiceNotIssued")}
+            </p>
+            <InvoiceDownload id={id} language={language} />
+            <div className="invoice-details">
+              <p className="note">
+                {t("invoiceNoteHint")}
+                {issued && " " + t("invoiceNoteReissue")}
+              </p>
+              <ApiForm
+                endpoint={`/api/management/bookings/${id}/invoice`}
+                method="PATCH"
+                language={language}
+                confirmation={!!issued}
+                hidden={{ confirmed: true }}
+                fields={[
+                  {
+                    name: "invoiceNote",
+                    label: "invoiceNote",
+                    type: "textarea",
+                    optional: true,
+                    value: booking.invoiceNote,
+                  },
+                ]}
+                label="saveInvoiceDetails"
+              />
+            </div>
+            {issued && (
+              <details className="invoice-void">
+                <summary>{t("voidInvoice")}</summary>
+                <ApiForm
+                  endpoint={`/api/management/bookings/${id}/invoice`}
+                  method="DELETE"
+                  language={language}
+                  confirmation
+                  hidden={{ confirmed: true }}
+                  fields={fields(["reason"])}
+                  label="voidInvoice"
+                />
+              </details>
+            )}
+          </div>
         </Panel>
       )}
       {hasPermission(user, "BOOKING_WRITE") && (

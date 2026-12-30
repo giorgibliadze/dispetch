@@ -1,48 +1,12 @@
 import { tbilisiDay } from "./time";
 import "server-only";
 import { z } from "zod";
-import PDFDocument from "pdfkit";
-import { resolve } from "node:path";
+import { renderInvoicePdf } from "./invoice-pdf";
 import { db } from "@/lib/db";
 import { requirePermission, requireOwner } from "../platform/access";
 import { ensure } from "../platform/errors";
 import { translator, type Locale } from "@/lib/platform-i18n";
 import { company } from "@/lib/company";
-async function pdf(lines: { text: string; heading?: boolean }[]) {
-  const doc = new PDFDocument({
-    size: "A4",
-    margin: 48,
-    info: { Title: "Service invoice", Author: "georgiandispetch" },
-  });
-  doc.registerFont(
-    "Noto",
-    resolve("assets/invoice-fonts/NotoSans-Regular.ttf"),
-  );
-  doc.registerFont(
-    "Georgian",
-    resolve("assets/invoice-fonts/NotoSansGeorgian-Regular.ttf"),
-  );
-  const chunks: Buffer[] = [],
-    done = new Promise<Buffer>((res, rej) => {
-      doc.on("data", (b) => chunks.push(b));
-      doc.on("end", () => res(Buffer.concat(chunks)));
-      doc.on("error", rej);
-    });
-  for (const line of lines) {
-    doc.fontSize(line.heading ? 17 : 10);
-    const parts = line.text.match(
-      /[\u10A0-\u10FF\u1C90-\u1CBF]+|[^\u10A0-\u10FF\u1C90-\u1CBF]+/gu,
-    ) || [" "];
-    parts.forEach((part, i) =>
-      doc
-        .font(/[\u10A0-\u10FF\u1C90-\u1CBF]/u.test(part) ? "Georgian" : "Noto")
-        .text(part, { continued: i < parts.length - 1 }),
-    );
-    doc.moveDown(0.55);
-  }
-  doc.end();
-  return done;
-}
 export async function invoice(id: string, language: Locale) {
   const actor = await requirePermission("BOOKING_READ"),
     t = translator(language);
@@ -61,8 +25,27 @@ export async function invoice(id: string, language: Locale) {
           pickup: true,
           destination: true,
           completionDate: true,
+          createdAt: true,
+          transportationDate: true,
+          invoiceNote: true,
+          assignedDriverId: true,
           priceSnapshot: true,
           priceCurrency: true,
+          statusHistory: {
+            where: { toStatus: "COMPLETED" },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { createdAt: true },
+          },
+          assignmentHistory: {
+            where: { nextDriverId: { not: null } },
+            orderBy: { createdAt: "desc" },
+            select: { createdAt: true, nextDriverId: true },
+          },
+          transactions: {
+            where: { type: "REVENUE" },
+            select: { paymentStatus: true },
+          },
           service: {
             select: {
               nameKa: true,
@@ -115,6 +98,31 @@ export async function invoice(id: string, language: Locale) {
               ? booking.service.nameRu
               : booking.service.nameEn
           : t("service1");
+      // Dates follow the booking's own changes: the latest switch to COMPLETED and the
+      // assignment of the driver who did the job (completionDate is set by that switch).
+      const completedAt =
+          booking.statusHistory[0]?.createdAt ?? booking.completionDate,
+        assignedAt =
+          booking.assignmentHistory.find(
+            (row) => row.nextDriverId === booking.assignedDriverId,
+          )?.createdAt ?? null,
+        paid = booking.transactions.length
+          ? booking.transactions.every((r) => r.paymentStatus === "PAID")
+          : null;
+      const day = (value: Date, timeZone = "Asia/Tbilisi") =>
+        new Intl.DateTimeFormat(language, {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone,
+        }).format(value);
+      const money = (value: string) =>
+        new Intl.NumberFormat(language === "en" ? "en-US" : language, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }).format(Number(value)) +
+        " " +
+        booking.priceCurrency;
       const snapshot = {
         number,
         revision: revision + 1,
@@ -136,55 +144,80 @@ export async function invoice(id: string, language: Locale) {
           booking.service?.requiresVehicle === false ? null : booking.vehicle,
         pickup: booking.pickup,
         destination: booking.destination,
-        completedAt: booking.completionDate.toISOString(),
+        orderedAt: booking.createdAt.toISOString(),
+        assignedAt: assignedAt?.toISOString() ?? null,
+        completedAt: completedAt.toISOString(),
+        transportationDate: booking.transportationDate
+          .toISOString()
+          .slice(0, 10),
+        paid,
+        note: booking.invoiceNote,
         total: booking.priceSnapshot.toFixed(2),
         currency: booking.priceCurrency,
       };
-      const lines = [
-        { text: `${t("invoice")} ${number}`, heading: true },
-        { text: config.legalName, heading: true },
-        { text: config.legalAddress },
-        ...(config.registrationNumber
-          ? [
-              {
-                text: `${t("registrationNumber")}: ${config.registrationNumber}`,
-              },
-            ]
-          : []),
-        { text: `${info.phone} · ${info.email}` },
-        {
-          text: `${t("issuedAt")}: ${issuedAt.toLocaleDateString(language, { timeZone: "Asia/Tbilisi" })}`,
+      const bytes = await renderInvoicePdf({
+        labels: {
+          title: t("invoiceTitle"),
+          from: t("invoiceFrom"),
+          billTo: t("invoiceBillTo"),
+          number: t("invoiceNumber"),
+          issuedAt: t("issuedAt"),
+          booking: t("invoiceBooking"),
+          payment: t("invoicePayment"),
+          timeline: t("invoiceTimeline"),
+          orderPlaced: t("orderPlaced"),
+          driverAssigned: t("driverAssigned"),
+          serviceCompleted: t("serviceCompleted"),
+          description: t("invoiceDescription"),
+          route: t("invoiceRoute"),
+          serviceDate: t("invoiceServiceDate"),
+          amount: t("invoiceAmount"),
+          subtotal: t("invoiceSubtotal"),
+          totalDue: t("invoiceTotalDue"),
+          note: t("invoiceNote"),
+          thanks: t("invoiceThanks"),
+          questions: t("invoiceQuestions"),
+          registrationNumber: t("invoiceRegistration"),
+          vehicle: t("vehicle"),
+          page: t("invoicePage"),
         },
-        { text: `${t("reference")}: ${booking.reference}` },
-        { text: `${t("customerName")}: ${booking.customerName}` },
-        { text: `${t("phone")}: ${booking.customerPhone}` },
-        ...(booking.customerEmail
-          ? [{ text: `${t("email")}: ${booking.customerEmail}` }]
-          : []),
-        { text: `${t("serviceId")}: ${service}` },
-        ...(snapshot.vehicle
-          ? [{ text: `${t("vehicle")}: ${snapshot.vehicle}` }]
-          : []),
-        { text: `${t("pickup")}: ${booking.pickup}` },
-        ...(booking.destination
-          ? [{ text: `${t("destination")}: ${booking.destination}` }]
-          : []),
-        {
-          text: `${t("completedAt")}: ${booking.completionDate.toLocaleDateString(language, { timeZone: "Asia/Tbilisi" })}`,
+        number,
+        issuedAt: day(issuedAt),
+        reference: booking.reference,
+        payment:
+          paid === null ? null : { label: t(paid ? "PAID" : "UNPAID"), paid },
+        seller: {
+          name: config.legalName,
+          address: config.legalAddress,
+          registrationNumber: config.registrationNumber,
+          phone: info.phone,
+          email: info.email,
         },
-        {
-          text: `${t("total")}: ${snapshot.total} ${snapshot.currency}`,
-          heading: true,
+        customer: {
+          name: booking.customerName,
+          phone: booking.customerPhone,
+          email: booking.customerEmail,
         },
-        ...(config.taxLabel && config.taxRate
-          ? [
-              {
-                text: `${config.taxLabel}: ${config.taxRate.mul(100).toFixed(2)}%`,
-              },
-            ]
-          : []),
-      ];
-      const bytes = await pdf(lines);
+        timeline: [
+          { label: t("orderPlaced"), date: day(booking.createdAt) },
+          {
+            label: t("driverAssigned"),
+            date: assignedAt ? day(assignedAt) : null,
+          },
+          { label: t("serviceCompleted"), date: day(completedAt) },
+        ],
+        service,
+        vehicle: snapshot.vehicle,
+        route: { from: booking.pickup, to: booking.destination || null },
+        // A calendar date stored at UTC midnight: format it in UTC so it never shifts a day.
+        serviceDate: day(booking.transportationDate, "UTC"),
+        amount: money(snapshot.total),
+        tax:
+          config.taxLabel && config.taxRate
+            ? `${config.taxLabel}: ${config.taxRate.mul(100).toFixed(2)}%`
+            : null,
+        note: booking.invoiceNote,
+      });
       const result = await tx.invoice.create({
         data: {
           bookingId: id,
@@ -256,5 +289,72 @@ export async function voidInvoice(id: string, input: unknown) {
       },
     });
     return { ok: true };
+  });
+}
+
+/**
+ * Saves the owner's extra invoice details. An issued invoice never changes silently:
+ * if one is active it is voided (audited), and the next download issues a corrected
+ * revision with a new number that carries the new details.
+ */
+export async function updateInvoiceDetails(id: string, input: unknown) {
+  const actor = await requireOwner(),
+    data = z
+      .object({
+        invoiceNote: z.string().trim().max(2000).default(""),
+        confirmed: z.literal(true),
+      })
+      .strict()
+      .parse(input);
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id"=${id} FOR UPDATE`;
+    const booking = await tx.booking.findUnique({
+      where: { id },
+      select: { invoiceNote: true },
+    });
+    ensure(booking, 404, "NOT_FOUND");
+    if (booking.invoiceNote === data.invoiceNote) return { ok: true };
+    await tx.booking.update({
+      where: { id },
+      data: { invoiceNote: data.invoiceNote },
+    });
+    const active = await tx.invoice.findFirst({
+      where: { bookingId: id, voidedAt: null },
+      select: { id: true, number: true },
+    });
+    if (active) {
+      await tx.invoice.update({
+        where: { id: active.id },
+        data: { voidedAt: new Date(), voidReason: "Invoice details updated" },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.id,
+          action: "INVOICE_VOIDED",
+          resourceType: "Invoice",
+          resourceId: active.id,
+          metadata: { number: active.number, reason: "details-updated" },
+        },
+      });
+    }
+    await tx.auditLog.create({
+      data: {
+        actorId: actor.id,
+        action: "INVOICE_DETAILS_UPDATED",
+        resourceType: "Booking",
+        resourceId: id,
+        metadata: { reissue: !!active, length: data.invoiceNote.length },
+      },
+    });
+    return { ok: true };
+  });
+}
+
+/** The booking's active invoice, for the management panel. */
+export async function activeInvoice(id: string) {
+  await requirePermission("BOOKING_READ");
+  return db.invoice.findFirst({
+    where: { bookingId: id, voidedAt: null },
+    select: { number: true, issuedAt: true },
   });
 }

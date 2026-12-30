@@ -4,6 +4,7 @@ import { managementTranslation } from "./management-copy";
 import { businessTranslation } from "./business-copy";
 import { publicTranslation } from "./public-copy";
 import { featureTranslation } from "./feature-copy";
+import { invoiceTranslation } from "./invoice-copy";
 export type Locale = "ka" | "en" | "ru";
 const messages = {
   privateRecords: ["Private records", "შიდა მონაცემები", "Внутренние данные"],
@@ -391,6 +392,7 @@ export function translator(locale: Locale) {
         analyticsTranslation(key, locale) ??
         managementTranslation(key, locale) ??
         businessTranslation(key, locale) ??
+        invoiceTranslation(key, locale) ??
         featureTranslation(key, locale) ??
         publicTranslation(locale, key));
 }

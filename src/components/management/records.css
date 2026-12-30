@@ -614,3 +614,92 @@ dialog.record-drawer:not([open]) {
     max-width: calc(50% - 4px);
   }
 }
+/* In the drawer footer the action message opens upwards, inside the visible area. */
+.record-drawer-footer .record-actions .record-action-error {
+  top: auto;
+  bottom: calc(100% + 8px);
+  min-width: 220px;
+  max-width: min(340px, calc(100vw - 40px));
+  padding: 10px 12px;
+  line-height: 1.45;
+  font-size: 0.8rem;
+  border-color: #f2c4c9;
+  border-left: 3px solid #bc3947;
+  box-shadow: 0 10px 28px #0e1b2f24;
+}
+.invoice-panel {
+  display: grid;
+  gap: 14px;
+}
+.invoice-panel .invoice-state {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ui-hover, #f4f6fa);
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.invoice-panel .invoice-state.issued {
+  background: #e4f6e9;
+  color: #175d35;
+  font-weight: 650;
+}
+.invoice-download {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.invoice-download .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.invoice-message {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #175d35;
+}
+.invoice-message.error {
+  color: #a33c45;
+  background: #fce8ea;
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+.invoice-details {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.invoice-details h3 {
+  font-size: 0.92rem;
+  margin: 0 0 4px;
+}
+.invoice-details .note {
+  margin: 0 0 4px;
+}
+.invoice-void {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.invoice-void summary {
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: #a33c45;
+}
+[data-theme="dark"] .invoice-panel .invoice-state.issued,
+[data-theme="dark"] .invoice-message {
+  background: #183d30;
+  color: #a1e9bc;
+}
+[data-theme="dark"] .invoice-message {
+  background: none;
+}
+[data-theme="dark"] .invoice-message.error {
+  background: #452932;
+  color: #ffc2c8;
+}
+[data-theme="dark"] .invoice-void summary {
+  color: #ffadb5;
+}

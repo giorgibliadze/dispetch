@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Eye, Pencil, Download, Trash2 } from "lucide-react";
 import { translator, type Locale } from "@/lib/platform-i18n";
 import { notifyDataChanged } from "@/lib/data-sync";
+import { downloadInvoice } from "@/lib/invoice-download";
 export function RecordActions({
   kind,
   id,
@@ -40,20 +41,9 @@ export function RecordActions({
   async function download() {
     setBusy(true);
     setMessage("");
-    try {
-      const r = await fetch(`/api/management/bookings/${id}/invoice`);
-      if (!r.ok) throw Error((await r.json()).error);
-      const url = URL.createObjectURL(await r.blob()),
-        a = document.createElement("a");
-      a.href = url;
-      a.download = `invoice-${id}.pdf`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "error");
-    } finally {
-      setBusy(false);
-    }
+    const error = await downloadInvoice(id);
+    if (error) setMessage(error);
+    setBusy(false);
   }
   async function archive() {
     setBusy(true);

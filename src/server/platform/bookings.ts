@@ -232,6 +232,7 @@ export async function bookingDetails(id: string) {
     where: { id },
     select: {
       ...operationalBookingSelect,
+      invoiceNote: true,
       transporterType: { select: { nameKa: true, nameEn: true, nameRu: true } },
       statusHistory: {
         select: statusHistorySelect,

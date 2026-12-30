@@ -286,6 +286,8 @@ model Booking {
   transportationDate    DateTime                   @db.Date
   customerNote          String                     @default("") @db.VarChar(2000)
   internalNotes         String                     @default("") @db.VarChar(4000)
+  /// Owner-written extra details printed on the booking's invoice.
+  invoiceNote           String                     @default("") @db.VarChar(2000)
   assignedDriverId      String?
   assignedDriver        DriverProfile?             @relation("ConfirmedBookings", fields: [assignedDriverId], references: [id], onDelete: Restrict)
   status                BookingStatus              @default(IN_PROGRESS)
